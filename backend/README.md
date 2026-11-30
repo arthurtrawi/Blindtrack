@@ -185,20 +185,20 @@ Use `down` no dia a dia. Use `down -v` só quando quiser zerar o banco de propó
 
 ### npm
 
-| Script                                           | Descrição                                                              |
-| ------------------------------------------------ | ---------------------------------------------------------------------- |
-| `npm run dev`                                    | API com nodemon + tsx (recarrega ao salvar)                            |
-| `npm run build` / `npm start`                    | Compila para `dist/` / executa a versão compilada                      |
-| `npm test`                                       | Todos os testes                                                        |
-| `npm run test:unit` / `npm run test:integration` | Só unitários (sem banco) / só integração                               |
-| `npm run test:coverage`                          | Testes com cobertura (HTML em `coverage/index.html`)                   |
-| `npm run typecheck` / `lint` / `format`          | Tipos / ESLint / Prettier                                              |
-| `npm run db:deploy`                              | Aplica as migrations existentes e gera o Prisma Client                 |
-| `npm run db:migrate -- --name <nome>`            | Desenvolvimento: cria e aplica uma nova migration a partir do schema   |
-| `npm run db:seed`                                | Popula os dados iniciais                                               |
-| `npm run db:studio`                              | Abre o Prisma Studio                                                   |
-| `npm run db:reset`                               | **Apaga** o banco de desenvolvimento e reaplica as migrations e o seed |
-| `npm run docs:openapi`                           | Exporta a especificação OpenAPI para `docs/api/openapi.json`           |
+| Script                                           | Descrição                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------- |
+| `npm run dev`                                    | API com recarga ao salvar (`node --watch` + tsx; observa `src/` e `.env`) |
+| `npm run build` / `npm start`                    | Compila para `dist/` / executa a versão compilada                         |
+| `npm test`                                       | Todos os testes                                                           |
+| `npm run test:unit` / `npm run test:integration` | Só unitários (sem banco) / só integração                                  |
+| `npm run test:coverage`                          | Testes com cobertura (HTML em `coverage/index.html`)                      |
+| `npm run typecheck` / `lint` / `format`          | Tipos / ESLint / Prettier                                                 |
+| `npm run db:deploy`                              | Aplica as migrations existentes e gera o Prisma Client                    |
+| `npm run db:migrate -- --name <nome>`            | Desenvolvimento: cria e aplica uma nova migration a partir do schema      |
+| `npm run db:seed`                                | Popula os dados iniciais                                                  |
+| `npm run db:studio`                              | Abre o Prisma Studio                                                      |
+| `npm run db:reset`                               | **Apaga** o banco de desenvolvimento e reaplica as migrations e o seed    |
+| `npm run docs:openapi`                           | Exporta a especificação OpenAPI para `docs/api/openapi.json`              |
 
 ## Testes
 

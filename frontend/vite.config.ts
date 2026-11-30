@@ -15,6 +15,13 @@ export default defineConfig({
     strictPort: true,
   },
   preview: { port: 5173, strictPort: true },
+  optimizeDeps: {
+    // As telas são carregadas sob demanda (lazy). Sem isto, o servidor de desenvolvimento só
+    // descobre as bibliotecas de uma tela (ex.: date-fns) quando ela é aberta, refaz o pacote
+    // de dependências e o navegador fica com a versão antiga ("error loading dynamically
+    // imported module"). Varrendo todo o src na inicialização, tudo é preparado de uma vez.
+    entries: ['index.html', 'src/**/*.{ts,tsx}'],
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['tests/setup.ts'],

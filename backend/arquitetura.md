@@ -88,7 +88,7 @@ fica na **nomenclatura e nas regras de dependência**:
 | **Pino / pino-http**                        | Logs estruturados em JSON, com `redact` de campos sensíveis e máscara de parâmetros de busca (ADR-24).                                                                                                            |
 | **Swagger UI + OpenAPI 3.0**                | Documentação navegável, gerada dos schemas e testada contra as rotas.                                                                                                                                             |
 | **Vitest + Supertest**                      | O Vitest roda TypeScript/ESM sem configuração extra; o Supertest exercita o app sem abrir porta.                                                                                                                  |
-| **tsx + nodemon**                           | Execução direta de TypeScript e recarga ao salvar.                                                                                                                                                                |
+| **tsx + `node --watch`**                    | Execução direta de TypeScript; recarga ao salvar pelo modo nativo do Node (observa `src/` e `.env`), sem dependência extra.                                                                                       |
 | **multer** _(extra)_                        | Upload `multipart/form-data`; o Express não o trata nativamente.                                                                                                                                                  |
 | **express-rate-limit** _(extra)_            | Limite de tentativas de login falhas (RNF05).                                                                                                                                                                     |
 | **@prisma/adapter-pg + pg** _(extra)_       | Exigidos pelo Prisma 7 para conectar ao PostgreSQL.                                                                                                                                                               |
@@ -137,7 +137,7 @@ Blindada-veiculo/
 ├── .env.example, .gitignore, .nvmrc, .prettierrc.json, eslint.config.js
 ├── arquitetura.md, README.md, DOCUMENTACAO_IA.md
 ├── docker-compose.yml
-└── package.json, tsconfig.json, tsconfig.build.json, vitest.config.ts, nodemon.json, prisma.config.ts
+└── package.json, tsconfig.json, tsconfig.build.json, vitest.config.ts, prisma.config.ts
 ```
 
 ## 5. Fluxo de uma requisição
