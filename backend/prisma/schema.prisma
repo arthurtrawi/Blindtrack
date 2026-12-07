@@ -15,9 +15,12 @@
 // =============================================================
 
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  moduleFormat = "esm"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  // Explícito: sem isto, o Prisma deduz a extensão dos imports pelo tsconfig.json, e o
+  // código gerado muda conforme o ambiente (no build Docker saía "./enums.ts" e quebrava).
+  importFileExtension = "js"
 }
 
 datasource db {

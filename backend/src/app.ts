@@ -39,7 +39,7 @@ export function createApp(): Express {
 
   app.disable('x-powered-by');
   // Atrás de proxy reverso (nginx etc.), permite que req.ip use X-Forwarded-For (rate limit).
-  app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
+  app.set('trust proxy', env.NODE_ENV === 'production' ? env.TRUST_PROXY_HOPS : false);
 
   app.use(requestLogger);
   app.use(helmet());

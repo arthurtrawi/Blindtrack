@@ -159,6 +159,7 @@ sobe e mostra o motivo. O `.env` **nunca** deve ser versionado (já está no `.g
 | `BCRYPT_SALT_ROUNDS`                               | `12`                    | Custo do hash de senha (10 a 15)                                        |
 | `LOGIN_RATE_LIMIT_MAX` / `_WINDOW_MINUTES`         | `10` / `15`             | Tentativas de login falhas por IP na janela                             |
 | `LOGIN_BLOQUEIO_TENTATIVAS` / `_MINUTOS`           | `5` / `15`              | Senhas erradas seguidas que bloqueiam a conta, e por quantos minutos    |
+| `TRUST_PROXY_HOPS`                                 | `1`                     | Só em produção: quantos proxies (nginx, HTTPS) ficam na frente da API   |
 | `UPLOAD_DIR` / `UPLOAD_MAX_SIZE_MB`                | `./uploads` / `10`      | Pasta dos documentos enviados (fora do git) e tamanho máximo            |
 | `POSTGRES_USER` / `_PASSWORD` / `_DB` / `_TEST_DB` | —                       | Credenciais e bancos criados pelo Docker Compose                        |
 | `POSTGRES_PORT`                                    | `5433`                  | Porta publicada no host (só em `127.0.0.1`)                             |

@@ -23,6 +23,8 @@ const seedEnv = z
       .enum(['true', 'false'])
       .default('false')
       .transform((v) => v === 'true'),
+    // Em produção, só o administrador é criado; este é o e-mail dele.
+    SEED_ADMIN_EMAIL: z.email().optional(),
   })
   .parse(process.env);
 
@@ -112,9 +114,21 @@ const USUARIOS_INTERNOS: UsuarioSeed[] = [
   { nome: 'Atendimento', email: 'atendimento@blindtrack.example', perfil: 'ATENDIMENTO' },
 ];
 
+/**
+ * Em produção, só o ADMIN (com SEED_ADMIN_EMAIL, se definido): as contas de exemplo
+ * compartilham a mesma senha e não devem existir num ambiente real. O ADMIN cria as demais
+ * pelo painel, cada uma com senha provisória.
+ */
+function usuariosDoAmbiente(): UsuarioSeed[] {
+  if (env.NODE_ENV !== 'production') return USUARIOS_INTERNOS;
+  const admin = USUARIOS_INTERNOS.filter((u) => u.perfil === 'ADMIN');
+  return admin.map((u) => ({ ...u, email: seedEnv.SEED_ADMIN_EMAIL ?? u.email }));
+}
+
 async function seedUsuarios(senhaHash: string): Promise<Map<string, string>> {
   const ids = new Map<string, string>();
-  for (const usuario of USUARIOS_INTERNOS) {
+  const usuarios = usuariosDoAmbiente();
+  for (const usuario of usuarios) {
     const salvo = await prisma.usuario.upsert({
       where: { email: usuario.email },
       create: { ...usuario, senhaHash, deveTrocarSenha: true },
@@ -123,7 +137,7 @@ async function seedUsuarios(senhaHash: string): Promise<Map<string, string>> {
     });
     ids.set(usuario.email, salvo.id);
   }
-  console.log(`✔ ${USUARIOS_INTERNOS.length} usuários internos`);
+  console.log(`✔ ${usuarios.length} usuário(s) interno(s)`);
   return ids;
 }
 

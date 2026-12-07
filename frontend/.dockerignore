@@ -1,0 +1,13 @@
+# Só o necessário para compilar o front entra no build. Sem .env: a URL da API vem do
+# argumento VITE_API_URL do Dockerfile.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+*.log
+.git
+.vscode
+Dockerfile
+.dockerignore

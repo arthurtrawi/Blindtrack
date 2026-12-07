@@ -19,6 +19,8 @@
     "db:seed": "npm --prefix backend run db:seed",
     "backup": "node scripts/backup.mjs",
     "backup:restaurar": "node scripts/restaurar.mjs",
+    "backup:producao": "node scripts/backup.mjs --producao",
+    "backup:restaurar:producao": "node scripts/restaurar.mjs --producao",
     "e2e": "npm --prefix e2e test"
   }
 }

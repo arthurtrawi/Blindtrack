@@ -32,6 +32,10 @@ const envSchema = z.object({
   LOGIN_BLOQUEIO_TENTATIVAS: z.coerce.number().int().min(3).max(20).default(5),
   LOGIN_BLOQUEIO_MINUTOS: z.coerce.number().int().min(1).max(1440).default(15),
 
+  // Em produção, quantos proxies (nginx, HTTPS...) ficam na frente da API. Define qual IP o
+  // rate limit e a auditoria enxergam; errar para mais permite falsificar o IP.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+
   UPLOAD_DIR: z.string().min(1).default('./uploads'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().max(50).default(10),
 

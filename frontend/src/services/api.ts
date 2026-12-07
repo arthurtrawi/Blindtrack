@@ -69,7 +69,12 @@ function urlBase(): string {
 export type ValorQuery = string | number | boolean | null | undefined;
 
 export function montarUrl(caminho: string, query?: Record<string, ValorQuery>): string {
-  const url = new URL(`${urlBase()}${caminho.startsWith('/') ? caminho : `/${caminho}`}`);
+  // A base pode ser absoluta (http://localhost:3000/api/v1) ou relativa ao próprio site
+  // (/api/v1), quando o front e a API são servidos no mesmo endereço (produção com nginx).
+  const url = new URL(
+    `${urlBase()}${caminho.startsWith('/') ? caminho : `/${caminho}`}`,
+    window.location.origin,
+  );
   for (const [chave, valor] of Object.entries(query ?? {})) {
     // Parâmetros vazios são omitidos: o backend valida tipos e rejeitaria string vazia.
     if (valor === undefined || valor === null || valor === '') continue;

@@ -158,6 +158,7 @@ não sobe e mostra o motivo.
 | `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | não         | `15`                                                                      | …dentro desta janela (minutos)                                |
 | `LOGIN_BLOQUEIO_TENTATIVAS`       | não         | `5`                                                                       | Senhas erradas seguidas que bloqueiam a conta (3 a 20)        |
 | `LOGIN_BLOQUEIO_MINUTOS`          | não         | `15`                                                                      | Duração do bloqueio da conta (minutos)                        |
+| `TRUST_PROXY_HOPS`                | não         | `1`                                                                       | Só em produção: proxies na frente da API (nginx, HTTPS)       |
 | `UPLOAD_DIR`                      | não         | `./uploads`                                                               | Pasta dos documentos enviados (fora do Git)                   |
 | `UPLOAD_MAX_SIZE_MB`              | não         | `10`                                                                      | Tamanho máximo de cada arquivo                                |
 | `POSTGRES_USER` / `POSTGRES_DB`   | **sim**     | `blindtrack`                                                              | Usuário e banco criados pelo Docker                           |
@@ -220,6 +221,21 @@ Ao religar a máquina, basta rodar `npm run dev` na raiz de novo.
 cd backend  && npm run build && npm start       # API compilada (dist/)
 cd frontend && npm run build && npm run preview # front compilado, servido em :5173
 ```
+
+### Produção com Docker
+
+A pasta [`deploy/`](deploy/) sobe o sistema inteiro em contêineres: nginx (site + proxy de
+`/api`), API, migrations e PostgreSQL, com imagens enxutas, sem root e com cabeçalhos de
+segurança.
+
+```bash
+cd deploy && cp .env.example .env    # preencha TODOS os valores
+docker compose up -d --build         # site em http://localhost:8080
+docker compose run --rm migrar npx prisma db seed   # cria só o ADMIN (senha provisória)
+```
+
+Passo a passo, HTTPS, atualização de versão e backup agendado:
+[`deploy/README.md`](deploy/README.md).
 
 ## Usuários de teste
 
@@ -300,6 +316,7 @@ A cada `push` na `main` e em todo pull request, o GitHub roda
 | Backend  | lint, Prettier, tipos, **todos os testes com um PostgreSQL 16 real**, build, `openapi.json` em dia e vulnerabilidades altas nas dependências |
 | Frontend | lint, Prettier, testes de telas e acessibilidade, build e vulnerabilidades altas nas dependências                                            |
 | E2E      | roda depois dos dois anteriores: os testes do Playwright em Chromium, com API e PostgreSQL reais; se falhar, guarda o relatório na execução  |
+| Docker   | valida o compose de produção, constrói as imagens da API e do site e confere que a API roda sem root e que o nginx aceita a configuração     |
 
 O resultado aparece na aba **Actions** do GitHub e no selo no topo deste README (verde = tudo
 certo). No CI, se o banco de testes não subir, a execução **falha**: ela nunca passa "verde"

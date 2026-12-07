@@ -1,0 +1,107 @@
+# =========================================================================================
+# BlindTrack em produção (ou homologação) com Docker Compose.
+#
+#   cp .env.example .env    # e preencha TODOS os valores
+#   docker compose up -d --build
+#
+# Serviços:
+#   postgres  banco (sem porta exposta: só a API o acessa, pela rede interna)
+#   migrar    aplica migrations e sai; a API só sobe depois que ele termina com sucesso
+#   api       API Node (sem root, sistema de arquivos somente leitura, exceto uploads)
+#   web       nginx: site + proxy de /api para a API; é o único serviço com porta exposta
+# Detalhes, seed do administrador, HTTPS e backup: deploy/README.md
+# =========================================================================================
+name: blindtrack-producao
+
+x-env-api: &env-api
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${POSTGRES_USER:?defina no .env}:${POSTGRES_PASSWORD:?defina no .env}@postgres:5432/${POSTGRES_DB:?defina no .env}?schema=public
+  JWT_SECRET: ${JWT_SECRET:?defina no .env (64+ caracteres aleatórios)}
+  JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+  BCRYPT_SALT_ROUNDS: ${BCRYPT_SALT_ROUNDS:-12}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+  LOGIN_BLOQUEIO_TENTATIVAS: ${LOGIN_BLOQUEIO_TENTATIVAS:-5}
+  LOGIN_BLOQUEIO_MINUTOS: ${LOGIN_BLOQUEIO_MINUTOS:-15}
+  UPLOAD_MAX_SIZE_MB: ${UPLOAD_MAX_SIZE_MB:-10}
+
+x-seguranca: &seguranca
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks: [interna]
+
+  migrar:
+    build:
+      context: ../backend
+      target: ferramentas
+    image: blindtrack-api-ferramentas:latest
+    restart: 'no'
+    environment:
+      <<: *env-api
+      SEED_SENHA_INICIAL: ${SEED_SENHA_INICIAL:-}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    <<: *seguranca
+    networks: [interna]
+
+  api:
+    build:
+      context: ../backend
+      target: producao
+    image: blindtrack-api:latest
+    restart: unless-stopped
+    environment: *env-api
+    volumes:
+      - uploads:/app/uploads
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    <<: *seguranca
+    networks: [interna]
+
+  web:
+    build:
+      context: ../frontend
+    image: blindtrack-web:latest
+    restart: unless-stopped
+    ports:
+      # Por padrão só nesta máquina. Para a rede, use um proxy HTTPS na frente (deploy/README.md).
+      - '${ENDERECO_HTTP:-127.0.0.1}:${PORTA_HTTP:-8080}:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    <<: *seguranca
+    networks: [interna]
+
+volumes:
+  dados_postgres:
+  uploads:
+
+networks:
+  interna:

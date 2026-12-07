@@ -1,0 +1,19 @@
+# Só o necessário para compilar e rodar a API entra na imagem.
+# Segredos e dados NUNCA entram: .env, uploads e backups ficam fora.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+uploads
+uploads-test
+src/generated
+tests
+docs
+*.log
+.git
+.vscode
+Dockerfile
+.dockerignore
+docker-compose.yml

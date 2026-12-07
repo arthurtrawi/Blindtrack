@@ -46,6 +46,15 @@ describe('montarUrl', () => {
       }),
     ).toBe(`${BASE}/ordens-servico?status=ABERTA&page=2&atrasada=true`);
   });
+
+  it('aceita base relativa (front e API no mesmo endereço, como na produção com nginx)', () => {
+    vi.stubEnv('VITE_API_URL', '/api/v1/');
+    try {
+      expect(montarUrl('/auth/me')).toBe(`${window.location.origin}/api/v1/auth/me`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe('requisições', () => {
