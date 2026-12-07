@@ -1,5 +1,7 @@
 # BlindTrack — Gestão e Rastreabilidade de Blindagem Automotiva
 
+[![CI](https://github.com/arthurtrawi/Blindtrack/actions/workflows/ci.yml/badge.svg)](https://github.com/arthurtrawi/Blindtrack/actions/workflows/ci.yml)
+
 O **BlindTrack** acompanha cada veículo blindado da entrada na oficina até a entrega ao
 cliente: ordens de serviço, etapas de produção e responsáveis, prazos, ocorrências,
 documentos e um histórico que não pode ser alterado.
@@ -167,15 +169,29 @@ não sobe e mostra o motivo.
 
 ## Executando o projeto
 
-Use **dois terminais**, a partir da raiz do repositório:
+Na raiz do repositório, **um comando** liga tudo:
 
 ```bash
-# Terminal 1 — API (recarrega ao salvar)
+npm run dev
+```
+
+Ele confere os pré-requisitos (`.env`, dependências, Docker), sobe o PostgreSQL e espera ficar
+pronto, aplica migrations pendentes (nunca apaga dados) e inicia a API e o front juntos, com a
+saída de cada um marcada como `[api]` ou `[front]`. Os dois recarregam ao salvar um arquivo.
+**Ctrl+C** encerra a API e o front; o banco continua ligado (`npm run db:down` para parar).
+
+<details>
+<summary>Alternativa: dois terminais separados</summary>
+
+```bash
+# Terminal 1 — API (o banco precisa estar no ar: cd backend && docker compose up -d)
 cd backend && npm run dev
 
 # Terminal 2 — front-end
 cd frontend && npm run dev
 ```
+
+</details>
 
 | Endereço                              | O que é                                       |
 | ------------------------------------- | --------------------------------------------- |
@@ -183,8 +199,7 @@ cd frontend && npm run dev
 | <http://localhost:3000/api/v1/health> | Saúde da API e do banco (`200` = tudo no ar)  |
 | <http://localhost:3000/api/v1/docs>   | Documentação interativa da API (Swagger)      |
 
-O banco continua rodando em segundo plano pelo Docker. Ao religar a máquina, suba-o de novo
-com `cd backend && docker compose up -d`.
+Ao religar a máquina, basta rodar `npm run dev` na raiz de novo.
 
 ### Versão de produção (local)
 
@@ -212,6 +227,10 @@ Criados pelo `npm run db:seed`. **Todos usam a senha definida em `SEED_SENHA_INI
 
 | Onde        | Comando                                 | O que faz                                             |
 | ----------- | --------------------------------------- | ----------------------------------------------------- |
+| raiz        | `npm run dev`                           | Liga banco + API + front de uma vez                   |
+| raiz        | `npm run instalar`                      | Instala as dependências dos dois projetos (`npm ci`)  |
+| raiz        | `npm run verificar`                     | Roda localmente as mesmas checagens do CI             |
+| raiz        | `npm run db:down`                       | Para o PostgreSQL (os dados são mantidos)             |
 | `backend/`  | `npm run dev`                           | API em modo desenvolvimento                           |
 | `backend/`  | `docker compose up -d` / `down`         | Sobe / para o PostgreSQL (os dados são mantidos)      |
 | `backend/`  | `npm run db:deploy`                     | Aplica as migrations                                  |
@@ -233,6 +252,23 @@ cd frontend && npm test    # componentes e telas (Vitest + Testing Library + axe
 - Os testes do backend usam o banco `blindtrack_test` e **nunca** tocam o de desenvolvimento.
 - O front verifica acessibilidade (WCAG 2.1 AA) automaticamente nas telas principais.
 - Em máquinas lentas ou VMs, rode o front com `npx vitest run --maxWorkers=1`.
+- `npm run verificar` (na raiz) roda lint, formatação, tipos, testes e build dos dois projetos:
+  é o mesmo roteiro do CI, bom para rodar antes de um `git push`.
+
+### Integração contínua (GitHub Actions)
+
+A cada `push` na `main` e em todo pull request, o GitHub roda
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) em uma máquina limpa:
+
+| Job      | O que verifica                                                                                                                               |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | lint, Prettier, tipos, **todos os testes com um PostgreSQL 16 real**, build, `openapi.json` em dia e vulnerabilidades altas nas dependências |
+| Frontend | lint, Prettier, testes de telas e acessibilidade, build e vulnerabilidades altas nas dependências                                            |
+
+O resultado aparece na aba **Actions** do GitHub e no selo no topo deste README (verde = tudo
+certo). No CI, se o banco de testes não subir, a execução **falha**: ela nunca passa "verde"
+com os testes de integração ignorados. Nenhum segredo real é usado; as senhas do CI são
+descartáveis e existem só durante a execução.
 
 ## Solução de problemas
 

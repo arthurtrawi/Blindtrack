@@ -1,0 +1,130 @@
+# Integração contínua do BlindTrack.
+# Roda a cada push na main e em todo pull request: lint, formatação, tipos, testes e build
+# do backend (com PostgreSQL real) e do frontend. Um X vermelho no GitHub = algo quebrou.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Só leitura do código: o CI não precisa (e não deve) poder alterar o repositório.
+permissions:
+  contents: read
+
+# Um push novo cancela a execução anterior do mesmo branch/PR (economiza minutos).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '26'
+
+jobs:
+  backend:
+    name: Backend (API + PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: blindtrack
+          POSTGRES_PASSWORD: senha-apenas-do-ci
+          POSTGRES_DB: blindtrack_test
+          TZ: UTC
+          PGTZ: UTC
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blindtrack -d blindtrack_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Valores descartáveis, válidos só dentro desta execução. Nada aqui é segredo real.
+    env:
+      JWT_SECRET: segredo-descartavel-do-ci-com-mais-de-32-caracteres
+      BCRYPT_SALT_ROUNDS: '10'
+      DATABASE_URL: postgresql://blindtrack:senha-apenas-do-ci@localhost:5432/blindtrack_ci_nao_usado?schema=public
+      TEST_DATABASE_URL: postgresql://blindtrack:senha-apenas-do-ci@localhost:5432/blindtrack_test?schema=public
+      # Sem banco, os testes de integração seriam ignorados e o CI passaria "verde" sem testar nada.
+      TESTES_EXIGEM_BANCO: 'true'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependências (gera o Prisma Client)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Formatação (Prettier)
+        run: npm run format:check
+
+      - name: Tipos (TypeScript)
+        run: npm run typecheck
+
+      - name: Testes (unitários + integração)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Documentação OpenAPI atualizada
+        run: |
+          npm run docs:openapi
+          git diff --exit-code -- docs/api/openapi.json \
+            || (echo "::error::docs/api/openapi.json desatualizado: rode 'npm run docs:openapi' no backend e faça commit." && exit 1)
+
+      - name: Vulnerabilidades (dependências de produção)
+        run: npm audit --omit=dev --audit-level=high
+
+  frontend:
+    name: Frontend (React)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VITE_API_URL: http://localhost:3000/api/v1
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Formatação (Prettier)
+        run: npm run format:check
+
+      - name: Testes (telas, acessibilidade)
+        run: npm test
+
+      - name: Build (inclui checagem de tipos)
+        run: npm run build
+
+      - name: Vulnerabilidades (dependências de produção)
+        run: npm audit --omit=dev --audit-level=high

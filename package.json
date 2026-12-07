@@ -1,0 +1,21 @@
+{
+  "name": "blindtrack",
+  "version": "0.1.0",
+  "description": "BlindTrack — monorepo (backend/ + frontend/). Atalhos para o dia a dia.",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "instalar": "npm --prefix backend ci && npm --prefix frontend ci",
+    "verificar": "npm run verificar:backend && npm run verificar:frontend",
+    "verificar:backend": "cd backend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build",
+    "verificar:frontend": "cd frontend && npm run lint && npm run format:check && npm test -- --maxWorkers=1 && npm run build",
+    "db:up": "npm --prefix backend run db:up",
+    "db:down": "npm --prefix backend run db:down",
+    "db:seed": "npm --prefix backend run db:seed"
+  }
+}
