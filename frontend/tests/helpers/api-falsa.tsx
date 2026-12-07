@@ -24,6 +24,8 @@ import '@/pages/admin/OrdensPage';
 import '@/pages/admin/UsuariosPage';
 import '@/pages/admin/VeiculosPage';
 import '@/pages/auth/AlterarSenhaPage';
+import '@/pages/auth/EsqueciSenhaPage';
+import '@/pages/auth/RedefinirSenhaPage';
 import '@/pages/cliente/PortalDashboardPage';
 import '@/pages/sistema/StatusConexaoPage';
 

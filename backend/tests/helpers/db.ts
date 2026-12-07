@@ -7,6 +7,7 @@ const TABELAS = [
   'historico_status',
   'alteracoes_previsao',
   'auditoria',
+  'tokens_redefinicao_senha',
   'documentos',
   'ocorrencias',
   'etapas_processo',

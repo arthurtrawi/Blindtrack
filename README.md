@@ -145,30 +145,36 @@ Os arquivos `.env` **não são versionados** (estão no `.gitignore`). Cada proj
 As variáveis são validadas na inicialização: se faltar alguma ou houver valor inválido, a API
 não sobe e mostra o motivo.
 
-| Variável                          | Obrigatória | Exemplo / padrão                                                          | Descrição                                                     |
-| --------------------------------- | ----------- | ------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `NODE_ENV`                        | não         | `development`                                                             | `development`, `production` ou `test`                         |
-| `PORT`                            | não         | `3000`                                                                    | Porta HTTP da API                                             |
-| `LOG_LEVEL`                       | não         | `info`                                                                    | `fatal` … `trace` ou `silent`                                 |
-| `CORS_ORIGINS`                    | sim\*       | `http://localhost:5173`                                                   | Origens do front autorizadas, separadas por vírgula           |
-| `JWT_SECRET`                      | **sim**     | saída de `openssl rand -base64 48`                                        | Segredo de assinatura da sessão (mín. 32 caracteres)          |
-| `JWT_EXPIRES_IN`                  | não         | `8h`                                                                      | Duração da sessão                                             |
-| `BCRYPT_SALT_ROUNDS`              | não         | `12`                                                                      | Custo do hash das senhas (10 a 15)                            |
-| `LOGIN_RATE_LIMIT_MAX`            | não         | `10`                                                                      | Tentativas de login falhas permitidas por IP…                 |
-| `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | não         | `15`                                                                      | …dentro desta janela (minutos)                                |
-| `LOGIN_BLOQUEIO_TENTATIVAS`       | não         | `5`                                                                       | Senhas erradas seguidas que bloqueiam a conta (3 a 20)        |
-| `LOGIN_BLOQUEIO_MINUTOS`          | não         | `15`                                                                      | Duração do bloqueio da conta (minutos)                        |
-| `TRUST_PROXY_HOPS`                | não         | `1`                                                                       | Só em produção: proxies na frente da API (nginx, HTTPS)       |
-| `UPLOAD_DIR`                      | não         | `./uploads`                                                               | Pasta dos documentos enviados (fora do Git)                   |
-| `UPLOAD_MAX_SIZE_MB`              | não         | `10`                                                                      | Tamanho máximo de cada arquivo                                |
-| `POSTGRES_USER` / `POSTGRES_DB`   | **sim**     | `blindtrack`                                                              | Usuário e banco criados pelo Docker                           |
-| `POSTGRES_PASSWORD`               | **sim**     | —                                                                         | Senha do banco (a mesma usada nas URLs abaixo)                |
-| `POSTGRES_TEST_DB`                | não         | `blindtrack_test`                                                         | Banco separado usado pelos testes                             |
-| `POSTGRES_PORT`                   | não         | `5433`                                                                    | Porta do PostgreSQL no host (só em `127.0.0.1`)               |
-| `DATABASE_URL`                    | **sim**     | `postgresql://blindtrack:<senha>@localhost:5433/blindtrack?schema=public` | Conexão do Prisma                                             |
-| `TEST_DATABASE_URL`               | para testes | `…/blindtrack_test?schema=public`                                         | Conexão usada pelos testes de integração                      |
-| `SEED_SENHA_INICIAL`              | para o seed | —                                                                         | Senha inicial de todos os usuários criados pelo seed          |
-| `SEED_DADOS_EXEMPLO`              | não         | `true`                                                                    | Cria clientes, veículos e OS fictícios (ignorado em produção) |
+| Variável                                  | Obrigatória | Exemplo / padrão                                                          | Descrição                                                                                          |
+| ----------------------------------------- | ----------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                | não         | `development`                                                             | `development`, `production` ou `test`                                                              |
+| `PORT`                                    | não         | `3000`                                                                    | Porta HTTP da API                                                                                  |
+| `LOG_LEVEL`                               | não         | `info`                                                                    | `fatal` … `trace` ou `silent`                                                                      |
+| `CORS_ORIGINS`                            | sim\*       | `http://localhost:5173`                                                   | Origens do front autorizadas, separadas por vírgula                                                |
+| `JWT_SECRET`                              | **sim**     | saída de `openssl rand -base64 48`                                        | Segredo de assinatura da sessão (mín. 32 caracteres)                                               |
+| `JWT_EXPIRES_IN`                          | não         | `8h`                                                                      | Duração da sessão                                                                                  |
+| `BCRYPT_SALT_ROUNDS`                      | não         | `12`                                                                      | Custo do hash das senhas (10 a 15)                                                                 |
+| `LOGIN_RATE_LIMIT_MAX`                    | não         | `10`                                                                      | Tentativas de login falhas permitidas por IP…                                                      |
+| `LOGIN_RATE_LIMIT_WINDOW_MINUTES`         | não         | `15`                                                                      | …dentro desta janela (minutos)                                                                     |
+| `LOGIN_BLOQUEIO_TENTATIVAS`               | não         | `5`                                                                       | Senhas erradas seguidas que bloqueiam a conta (3 a 20)                                             |
+| `LOGIN_BLOQUEIO_MINUTOS`                  | não         | `15`                                                                      | Duração do bloqueio da conta (minutos)                                                             |
+| `TRUST_PROXY_HOPS`                        | não         | `1`                                                                       | Só em produção: proxies na frente da API (nginx, HTTPS)                                            |
+| `APP_URL`                                 | não         | `http://localhost:5173`                                                   | Endereço do site, base dos links enviados por e-mail                                               |
+| `SMTP_HOST` / `SMTP_PORT`                 | não         | — / `587`                                                                 | Servidor de e-mail. No desenvolvimento: `localhost` / `1025` (Mailpit). Sem ele, e-mails só no log |
+| `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASS` | não         | `false` / — / —                                                           | TLS direto (porta 465) e credenciais do SMTP                                                       |
+| `EMAIL_REMETENTE`                         | não         | `BlindTrack <nao-responda@…>`                                             | Remetente dos e-mails                                                                              |
+| `REDEFINICAO_SENHA_MINUTOS`               | não         | `30`                                                                      | Validade do link de “esqueci a senha”                                                              |
+| `REDEFINICAO_SENHA_LIMITE_IP`             | não         | `5`                                                                       | Pedidos de “esqueci a senha” por IP a cada 15 min                                                  |
+| `UPLOAD_DIR`                              | não         | `./uploads`                                                               | Pasta dos documentos enviados (fora do Git)                                                        |
+| `UPLOAD_MAX_SIZE_MB`                      | não         | `10`                                                                      | Tamanho máximo de cada arquivo                                                                     |
+| `POSTGRES_USER` / `POSTGRES_DB`           | **sim**     | `blindtrack`                                                              | Usuário e banco criados pelo Docker                                                                |
+| `POSTGRES_PASSWORD`                       | **sim**     | —                                                                         | Senha do banco (a mesma usada nas URLs abaixo)                                                     |
+| `POSTGRES_TEST_DB`                        | não         | `blindtrack_test`                                                         | Banco separado usado pelos testes                                                                  |
+| `POSTGRES_PORT`                           | não         | `5433`                                                                    | Porta do PostgreSQL no host (só em `127.0.0.1`)                                                    |
+| `DATABASE_URL`                            | **sim**     | `postgresql://blindtrack:<senha>@localhost:5433/blindtrack?schema=public` | Conexão do Prisma                                                                                  |
+| `TEST_DATABASE_URL`                       | para testes | `…/blindtrack_test?schema=public`                                         | Conexão usada pelos testes de integração                                                           |
+| `SEED_SENHA_INICIAL`                      | para o seed | —                                                                         | Senha inicial de todos os usuários criados pelo seed                                               |
+| `SEED_DADOS_EXEMPLO`                      | não         | `true`                                                                    | Cria clientes, veículos e OS fictícios (ignorado em produção)                                      |
 
 \* Sem `CORS_ORIGINS` contendo a origem do front, o navegador bloqueia as chamadas.
 
@@ -207,11 +213,12 @@ cd frontend && npm run dev
 
 </details>
 
-| Endereço                              | O que é                                       |
-| ------------------------------------- | --------------------------------------------- |
-| <http://localhost:5173>               | Aplicação (login, portal do cliente e painel) |
-| <http://localhost:3000/api/v1/health> | Saúde da API e do banco (`200` = tudo no ar)  |
-| <http://localhost:3000/api/v1/docs>   | Documentação interativa da API (Swagger)      |
+| Endereço                              | O que é                                                              |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| <http://localhost:5173>               | Aplicação (login, portal do cliente e painel)                        |
+| <http://localhost:3000/api/v1/health> | Saúde da API e do banco (`200` = tudo no ar)                         |
+| <http://localhost:3000/api/v1/docs>   | Documentação interativa da API (Swagger)                             |
+| <http://localhost:8025>               | Mailpit: os e-mails enviados pelo sistema (nada sai para a internet) |
 
 Ao religar a máquina, basta rodar `npm run dev` na raiz de novo.
 
@@ -352,17 +359,18 @@ A restauração:
 
 ## Solução de problemas
 
-| Sintoma                                      | Causa provável e solução                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| API não sobe e lista variáveis inválidas     | `backend/.env` incompleto: compare com o `.env.example`.                                             |
-| `/health` responde `503` / `database: down`  | Banco parado: `cd backend && docker compose up -d`. Confira a senha e a porta em `DATABASE_URL`.     |
-| `permission denied` ao usar o Docker         | Usuário fora do grupo `docker`: `sudo usermod -aG docker $USER` e faça login de novo.                |
-| Porta `5173` ou `3000` em uso                | Outro processo usa a porta. A `5173` é fixa porque é a origem autorizada no CORS.                    |
-| Erro de CORS no console do navegador         | A origem do front não está em `CORS_ORIGINS` (backend) ou `VITE_API_URL` aponta para o lugar errado. |
-| Login recusado com “muitas tentativas”       | Limite de tentativas falhas: espere a janela (padrão de 15 min) ou ajuste `LOGIN_RATE_LIMIT_*`.      |
-| Senha certa, mas “E-mail ou senha inválidos” | A conta foi bloqueada após senhas erradas: espere 15 min ou peça ao ADMIN “Desbloquear” em Usuários. |
-| Ao entrar, abre a tela “Crie a sua senha”    | A senha é provisória (conta nova ou redefinida pelo ADMIN): crie uma senha pessoal para continuar.   |
-| Login como cliente não mostra nenhuma OS     | O seed rodou com `SEED_DADOS_EXEMPLO=false`: mude para `true` e rode `npm run db:seed` de novo.      |
+| Sintoma                                      | Causa provável e solução                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| API não sobe e lista variáveis inválidas     | `backend/.env` incompleto: compare com o `.env.example`.                                                                       |
+| `/health` responde `503` / `database: down`  | Banco parado: `cd backend && docker compose up -d`. Confira a senha e a porta em `DATABASE_URL`.                               |
+| `permission denied` ao usar o Docker         | Usuário fora do grupo `docker`: `sudo usermod -aG docker $USER` e faça login de novo.                                          |
+| Porta `5173` ou `3000` em uso                | Outro processo usa a porta. A `5173` é fixa porque é a origem autorizada no CORS.                                              |
+| Erro de CORS no console do navegador         | A origem do front não está em `CORS_ORIGINS` (backend) ou `VITE_API_URL` aponta para o lugar errado.                           |
+| Login recusado com “muitas tentativas”       | Limite de tentativas falhas: espere a janela (padrão de 15 min) ou ajuste `LOGIN_RATE_LIMIT_*`.                                |
+| “Esqueci a senha” não chega no e-mail        | No desenvolvimento, abra o Mailpit (<http://localhost:8025>). Sem `SMTP_HOST` no `backend/.env`, o link aparece no log da API. |
+| Senha certa, mas “E-mail ou senha inválidos” | A conta foi bloqueada após senhas erradas: espere 15 min ou peça ao ADMIN “Desbloquear” em Usuários.                           |
+| Ao entrar, abre a tela “Crie a sua senha”    | A senha é provisória (conta nova ou redefinida pelo ADMIN): crie uma senha pessoal para continuar.                             |
+| Login como cliente não mostra nenhuma OS     | O seed rodou com `SEED_DADOS_EXEMPLO=false`: mude para `true` e rode `npm run db:seed` de novo.                                |
 
 ## Documentação detalhada
 

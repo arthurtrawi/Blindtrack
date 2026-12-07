@@ -362,6 +362,143 @@
         }
       }
     },
+    "/auth/senha/esqueci": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Esqueci a senha: pedir link de redefinição por e-mail",
+        "description": "Sempre responde 202 com a mesma mensagem, sem esperar o processamento: nem o conteúdo nem o tempo da resposta revelam se o e-mail existe. Se a conta existir e estiver ativa, envia um link de uso único, válido por REDEFINICAO_SENHA_MINUTOS, que invalida os links anteriores. Limites: por IP (429) e 3 pedidos por conta/hora.\n\n**Perfis:** Público",
+        "operationId": "postAuthSenhaEsqueci",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254
+                  }
+                },
+                "required": ["email"],
+                "additionalProperties": false
+              },
+              "example": {
+                "email": "gestor@blindtrack.example"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Pedido recebido (mensagem genérica)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/senha/redefinir": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Redefinir a senha com o link recebido por e-mail",
+        "description": "Consome o token (uso único), troca a senha, desbloqueia a conta, encerra todas as sessões e avisa o dono da conta por e-mail. Link inválido, usado ou expirado: 422 LINK_REDEFINICAO_INVALIDO.\n\n**Perfis:** Público",
+        "operationId": "postAuthSenhaRedefinir",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  },
+                  "novaSenha": {
+                    "type": "string",
+                    "minLength": 10
+                  }
+                },
+                "required": ["token", "novaSenha"],
+                "additionalProperties": false
+              },
+              "example": {
+                "token": "token-de-43-caracteres-recebido-no-link-xxxxx",
+                "novaSenha": "NovaSenhaForte2026"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Senha redefinida"
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regra de negócio violada (o código da regra vem em error.code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/usuarios": {
       "post": {
         "tags": ["Usuários"],

@@ -24,6 +24,12 @@ const PortalDashboardPage = lazy(() =>
 const AlterarSenhaPage = lazy(() =>
   import('@/pages/auth/AlterarSenhaPage').then((m) => ({ default: m.AlterarSenhaPage })),
 );
+const EsqueciSenhaPage = lazy(() =>
+  import('@/pages/auth/EsqueciSenhaPage').then((m) => ({ default: m.EsqueciSenhaPage })),
+);
+const RedefinirSenhaPage = lazy(() =>
+  import('@/pages/auth/RedefinirSenhaPage').then((m) => ({ default: m.RedefinirSenhaPage })),
+);
 const StatusConexaoPage = lazy(() =>
   import('@/pages/sistema/StatusConexaoPage').then((m) => ({ default: m.StatusConexaoPage })),
 );
@@ -63,6 +69,8 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<Inicio />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
         <Route path="/status" element={<StatusConexaoPage />} />
 
         <Route element={<ProtectedRoute />}>

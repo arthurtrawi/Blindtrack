@@ -4,6 +4,7 @@
  */
 import type { Server } from 'node:http';
 import { createApp } from './app.js';
+import { aguardarTarefasEmSegundoPlano } from './utils/segundo-plano.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { prisma } from './config/prisma.js';
@@ -56,8 +57,9 @@ async function iniciar(): Promise<void> {
     timeout.unref();
 
     server.close(() => {
-      prisma
-        .$disconnect()
+      // Termina o que ficou em andamento (ex.: e-mails) antes de fechar o banco.
+      aguardarTarefasEmSegundoPlano()
+        .then(() => prisma.$disconnect())
         .then(() => {
           logger.info('Servidor encerrado');
           process.exit(0);

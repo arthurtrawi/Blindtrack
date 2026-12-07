@@ -1,5 +1,7 @@
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { SENHA_E2E } from '../dados.mjs';
+import { PASTA_EMAILS, SENHA_E2E } from '../dados.mjs';
 
 /**
  * Preenche e envia o formulário de login, como um usuário faria, e espera a resposta da
@@ -27,4 +29,31 @@ export async function esperarLoginRecusado(pagina: Page): Promise<void> {
 export async function sair(pagina: Page): Promise<void> {
   await pagina.getByRole('button', { name: 'Sair' }).click();
   await expect(pagina).toHaveURL(/\/login/);
+}
+
+interface EmailGravado {
+  para: string;
+  assunto: string;
+  texto: string;
+}
+
+/** Espera chegar (na caixa de saída do E2E) um e-mail para `para` e o devolve. */
+export async function esperarEmail(para: string, assunto: RegExp): Promise<EmailGravado> {
+  let encontrado: EmailGravado | undefined;
+  await expect
+    .poll(
+      async () => {
+        const arquivos = await readdir(PASTA_EMAILS).catch(() => []);
+        const emails = await Promise.all(
+          arquivos
+            .sort()
+            .map(async (a) => JSON.parse(await readFile(path.join(PASTA_EMAILS, a), 'utf8')) as EmailGravado),
+        );
+        encontrado = emails.reverse().find((e) => e.para === para && assunto.test(e.assunto));
+        return Boolean(encontrado);
+      },
+      { message: `e-mail "${assunto.source}" para ${para}`, timeout: 20_000 },
+    )
+    .toBe(true);
+  return encontrado as EmailGravado;
 }

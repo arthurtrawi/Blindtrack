@@ -24,7 +24,8 @@ const seedEnv = z
       .default('false')
       .transform((v) => v === 'true'),
     // Em produção, só o administrador é criado; este é o e-mail dele.
-    SEED_ADMIN_EMAIL: z.email().optional(),
+    // Vazio = não definido (o Docker Compose repassa `${VAR:-}` como texto vazio).
+    SEED_ADMIN_EMAIL: z.preprocess((v) => (v === '' ? undefined : v), z.email().optional()),
   })
   .parse(process.env);
 

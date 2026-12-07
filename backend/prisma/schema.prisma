@@ -221,18 +221,38 @@ model Usuario {
 
   cliente Cliente? @relation(fields: [clienteId], references: [id], onDelete: Restrict)
 
-  ordensAbertas          OrdemServico[]      @relation("OrdemAbertaPor")
-  etapasResponsavel      EtapaProcesso[]     @relation("EtapaResponsavel")
+  ordensAbertas          OrdemServico[]          @relation("OrdemAbertaPor")
+  etapasResponsavel      EtapaProcesso[]         @relation("EtapaResponsavel")
   historicos             HistoricoStatus[]
-  ocorrenciasResponsavel Ocorrencia[]        @relation("OcorrenciaResponsavel")
-  ocorrenciasAbertas     Ocorrencia[]        @relation("OcorrenciaAbertaPor")
-  documentosEnviados     Documento[]         @relation("DocumentoEnviadoPor")
-  documentosAvaliados    Documento[]         @relation("DocumentoAvaliadoPor")
+  ocorrenciasResponsavel Ocorrencia[]            @relation("OcorrenciaResponsavel")
+  ocorrenciasAbertas     Ocorrencia[]            @relation("OcorrenciaAbertaPor")
+  documentosEnviados     Documento[]             @relation("DocumentoEnviadoPor")
+  documentosAvaliados    Documento[]             @relation("DocumentoAvaliadoPor")
   alteracoesPrevisao     AlteracaoPrevisao[]
   auditorias             Auditoria[]
+  tokensRedefinicao      TokenRedefinicaoSenha[]
 
   @@index([perfil, ativo])
   @@map("usuarios")
+}
+
+/// Pedido de redefinição de senha por e-mail ("esqueci a senha"). Guarda só o SHA-256 do
+/// token: quem lê o banco (ou um backup) não consegue usar os links enviados.
+/// Vale uma vez, por REDEFINICAO_SENHA_MINUTOS; um pedido novo invalida os anteriores.
+model TokenRedefinicaoSenha {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  usuarioId String    @map("usuario_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiraEm  DateTime  @map("expira_em") @db.Timestamptz(3)
+  usadoEm   DateTime? @map("usado_em") @db.Timestamptz(3)
+  /// IP de quem pediu (investigação de abuso).
+  ip        String?   @db.VarChar(45)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, createdAt])
+  @@map("tokens_redefinicao_senha")
 }
 
 // -------------------------------------------------------------

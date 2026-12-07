@@ -8,11 +8,11 @@
  * Credenciais: lê backend/.env no seu computador; no CI vêm das variáveis do workflow.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { CONTA_PROVISORIA, E2E, SENHA_E2E } from './dados.mjs';
+import { CONTA_PROVISORIA, E2E, PASTA_EMAILS, SENHA_E2E } from './dados.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND = path.resolve(AQUI, '../backend');
@@ -72,6 +72,7 @@ await banco.end();
 // 4. API --------------------------------------------------------------------------------
 const uploads = path.join(AQUI, '.saida', 'uploads');
 mkdirSync(uploads, { recursive: true });
+rmSync(PASTA_EMAILS, { recursive: true, force: true }); // caixa de saída limpa a cada execução
 log(`iniciando a API em ${E2E.api}`);
 const api = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {
   cwd: BACKEND,
@@ -82,6 +83,9 @@ const api = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {
     CORS_ORIGINS: E2E.front,
     LOG_LEVEL: 'error',
     UPLOAD_DIR: uploads,
+    // Links dos e-mails apontam para o front do E2E; cada e-mail vira um arquivo JSON.
+    APP_URL: E2E.front,
+    EMAIL_ARQUIVO_DIR: PASTA_EMAILS,
     // Os testes fazem vários logins errados do mesmo IP; o bloqueio por conta continua valendo.
     LOGIN_RATE_LIMIT_MAX: '1000',
   },

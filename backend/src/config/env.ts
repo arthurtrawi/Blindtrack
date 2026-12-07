@@ -6,7 +6,13 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
-const envSchema = z.object({
+/**
+ * Texto opcional. Vazio conta como ausente: o Docker Compose repassa `${VAR:-}` como ""
+ * quando a variável não está no .env, e isso não pode impedir a API de subir.
+ */
+const textoOpcional = z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional());
+
+export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -35,6 +41,25 @@ const envSchema = z.object({
   // Em produção, quantos proxies (nginx, HTTPS...) ficam na frente da API. Define qual IP o
   // rate limit e a auditoria enxergam; errar para mais permite falsificar o IP.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+
+  // Endereço público do site: base dos links enviados por e-mail (ex.: redefinição de senha).
+  APP_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:5173'),
+  // "Esqueci a senha": validade do link e pedidos por IP (a cada 15 min).
+  REDEFINICAO_SENHA_MINUTOS: z.coerce.number().int().min(5).max(1440).default(30),
+  REDEFINICAO_SENHA_LIMITE_IP: z.coerce.number().int().positive().default(5),
+
+  // E-mail. Sem SMTP_HOST, fora de produção as mensagens só aparecem no log da API.
+  SMTP_HOST: textoOpcional,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SMTP_USER: textoOpcional,
+  SMTP_PASS: textoOpcional,
+  EMAIL_REMETENTE: z.string().min(3).default('BlindTrack <nao-responda@blindtrack.example>'),
+  // Só fora de produção: grava cada e-mail como arquivo JSON nesta pasta (testes E2E).
+  EMAIL_ARQUIVO_DIR: textoOpcional,
 
   UPLOAD_DIR: z.string().min(1).default('./uploads'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().max(50).default(10),

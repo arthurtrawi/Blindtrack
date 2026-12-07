@@ -148,24 +148,28 @@ Todas as variáveis ficam no `.env` (modelo: [`.env.example`](.env.example)). El
 **validadas com Zod na inicialização**: se faltar alguma ou houver valor inválido, a API não
 sobe e mostra o motivo. O `.env` **nunca** deve ser versionado (já está no `.gitignore`).
 
-| Variável                                           | Padrão                  | Descrição                                                               |
-| -------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------- |
-| `NODE_ENV`                                         | `development`           | `development` (logs legíveis), `production` (logs JSON) ou `test`       |
-| `PORT`                                             | `3000`                  | Porta HTTP da API                                                       |
-| `LOG_LEVEL`                                        | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`          |
-| `CORS_ORIGINS`                                     | (vazio)                 | Origens permitidas, separadas por vírgula                               |
-| `JWT_SECRET`                                       | **obrigatória**         | Segredo do JWT, com no mínimo 32 caracteres (`openssl rand -base64 48`) |
-| `JWT_EXPIRES_IN`                                   | `8h`                    | Validade do token (`<número><s\|m\|h\|d>`)                              |
-| `BCRYPT_SALT_ROUNDS`                               | `12`                    | Custo do hash de senha (10 a 15)                                        |
-| `LOGIN_RATE_LIMIT_MAX` / `_WINDOW_MINUTES`         | `10` / `15`             | Tentativas de login falhas por IP na janela                             |
-| `LOGIN_BLOQUEIO_TENTATIVAS` / `_MINUTOS`           | `5` / `15`              | Senhas erradas seguidas que bloqueiam a conta, e por quantos minutos    |
-| `TRUST_PROXY_HOPS`                                 | `1`                     | Só em produção: quantos proxies (nginx, HTTPS) ficam na frente da API   |
-| `UPLOAD_DIR` / `UPLOAD_MAX_SIZE_MB`                | `./uploads` / `10`      | Pasta dos documentos enviados (fora do git) e tamanho máximo            |
-| `POSTGRES_USER` / `_PASSWORD` / `_DB` / `_TEST_DB` | —                       | Credenciais e bancos criados pelo Docker Compose                        |
-| `POSTGRES_PORT`                                    | `5433`                  | Porta publicada no host (só em `127.0.0.1`)                             |
-| `DATABASE_URL` / `TEST_DATABASE_URL`               | **obrigatória** / —     | Conexão do Prisma: banco de desenvolvimento e banco de testes           |
-| `SEED_SENHA_INICIAL`                               | **obrigatória p/ seed** | Senha inicial dos usuários do seed (mínimo 12 caracteres)               |
-| `SEED_DADOS_EXEMPLO`                               | `false`                 | `true` cria clientes, veículos e OS fictícios (ignorado em produção)    |
+| Variável                                              | Padrão                        | Descrição                                                                         |
+| ----------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------- |
+| `NODE_ENV`                                            | `development`                 | `development` (logs legíveis), `production` (logs JSON) ou `test`                 |
+| `PORT`                                                | `3000`                        | Porta HTTP da API                                                                 |
+| `LOG_LEVEL`                                           | `info`                        | `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`                    |
+| `CORS_ORIGINS`                                        | (vazio)                       | Origens permitidas, separadas por vírgula                                         |
+| `JWT_SECRET`                                          | **obrigatória**               | Segredo do JWT, com no mínimo 32 caracteres (`openssl rand -base64 48`)           |
+| `JWT_EXPIRES_IN`                                      | `8h`                          | Validade do token (`<número><s\|m\|h\|d>`)                                        |
+| `BCRYPT_SALT_ROUNDS`                                  | `12`                          | Custo do hash de senha (10 a 15)                                                  |
+| `LOGIN_RATE_LIMIT_MAX` / `_WINDOW_MINUTES`            | `10` / `15`                   | Tentativas de login falhas por IP na janela                                       |
+| `LOGIN_BLOQUEIO_TENTATIVAS` / `_MINUTOS`              | `5` / `15`                    | Senhas erradas seguidas que bloqueiam a conta, e por quantos minutos              |
+| `TRUST_PROXY_HOPS`                                    | `1`                           | Só em produção: quantos proxies (nginx, HTTPS) ficam na frente da API             |
+| `APP_URL`                                             | `http://localhost:5173`       | Endereço do site: base dos links enviados por e-mail                              |
+| `SMTP_HOST` / `_PORT` / `_SECURE` / `_USER` / `_PASS` | — / `587` / `false`           | Servidor de e-mail (dev: Mailpit em `localhost:1025`); sem ele, e-mails só no log |
+| `EMAIL_REMETENTE`                                     | `BlindTrack <nao-responda@…>` | Remetente dos e-mails                                                             |
+| `REDEFINICAO_SENHA_MINUTOS` / `_LIMITE_IP`            | `30` / `5`                    | Validade do link de “esqueci a senha” e pedidos por IP a cada 15 min              |
+| `UPLOAD_DIR` / `UPLOAD_MAX_SIZE_MB`                   | `./uploads` / `10`            | Pasta dos documentos enviados (fora do git) e tamanho máximo                      |
+| `POSTGRES_USER` / `_PASSWORD` / `_DB` / `_TEST_DB`    | —                             | Credenciais e bancos criados pelo Docker Compose                                  |
+| `POSTGRES_PORT`                                       | `5433`                        | Porta publicada no host (só em `127.0.0.1`)                                       |
+| `DATABASE_URL` / `TEST_DATABASE_URL`                  | **obrigatória** / —           | Conexão do Prisma: banco de desenvolvimento e banco de testes                     |
+| `SEED_SENHA_INICIAL`                                  | **obrigatória p/ seed**       | Senha inicial dos usuários do seed (mínimo 12 caracteres)                         |
+| `SEED_DADOS_EXEMPLO`                                  | `false`                       | `true` cria clientes, veículos e OS fictícios (ignorado em produção)              |
 
 > **Porta 5433:** o PostgreSQL do container é publicado em `127.0.0.1:5433` para não
 > conflitar com um PostgreSQL nativo na 5432. `DATABASE_URL` e `TEST_DATABASE_URL` precisam

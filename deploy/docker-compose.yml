@@ -24,6 +24,15 @@ x-env-api: &env-api
   LOGIN_BLOQUEIO_TENTATIVAS: ${LOGIN_BLOQUEIO_TENTATIVAS:-5}
   LOGIN_BLOQUEIO_MINUTOS: ${LOGIN_BLOQUEIO_MINUTOS:-15}
   UPLOAD_MAX_SIZE_MB: ${UPLOAD_MAX_SIZE_MB:-10}
+  # Endereço público do site: base dos links enviados por e-mail.
+  APP_URL: ${APP_URL:?defina no .env (endereço público do site, ex. https://blindtrack.suaempresa.com.br)}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  EMAIL_REMETENTE: ${EMAIL_REMETENTE:-BlindTrack <nao-responda@blindtrack.example>}
+  REDEFINICAO_SENHA_MINUTOS: ${REDEFINICAO_SENHA_MINUTOS:-30}
 
 x-seguranca: &seguranca
   security_opt:

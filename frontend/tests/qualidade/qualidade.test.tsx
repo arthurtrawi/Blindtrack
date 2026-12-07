@@ -119,6 +119,18 @@ describe('Acessibilidade automática (axe-core, WCAG 2.1 AA)', () => {
     await screen.findByRole('heading', { name: 'Crie a sua senha' });
     expect(await violacoesWcag()).toEqual([]);
   });
+
+  it('"esqueci a senha" e redefinição sem violações', async () => {
+    instalarApiFalsa({ 'GET /auth/me': semSessao });
+    const { unmount } = renderizarApp('/esqueci-senha');
+    await screen.findByRole('heading', { name: 'Esqueci a senha' });
+    expect(await violacoesWcag()).toEqual([]);
+    unmount();
+
+    renderizarApp(`/redefinir-senha#token=${'a'.repeat(43)}`);
+    await screen.findByRole('heading', { name: 'Criar nova senha' });
+    expect(await violacoesWcag()).toEqual([]);
+  });
 });
 
 describe('Navegação acessível', () => {

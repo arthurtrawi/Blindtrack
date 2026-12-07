@@ -1,14 +1,19 @@
 /**
- * Autenticação: login (com bloqueio por conta), emissão e verificação de JWT, troca de senha.
+ * Autenticação: login (com bloqueio por conta), emissão e verificação de JWT, troca de senha
+ * e redefinição por e-mail ("esqueci a senha").
  */
+import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import type { ContextoRequisicao, UsuarioAutenticado } from '../types/auth.js';
 import { BusinessRuleError, UnauthorizedError } from '../utils/app-error.js';
-import type { AlterarSenhaInput, LoginInput } from '../validators/auth.schema.js';
+import { executarEmSegundoPlano } from '../utils/segundo-plano.js';
+import type { AlterarSenhaInput, LoginInput, RedefinirSenhaInput } from '../validators/auth.schema.js';
 import { registrarAuditoria, type OrigemAnonima } from './auditoria.service.js';
+import { emailRedefinicaoSenha, emailSenhaRedefinida } from './email-modelos.js';
+import { enviarEmail } from './email.service.js';
 
 const JWT_ISSUER = 'blindtrack-api';
 const JWT_AUDIENCE = 'blindtrack';
@@ -224,4 +229,129 @@ export async function alterarPropriaSenha(ctx: ContextoRequisicao, dados: Altera
       },
     });
   });
+}
+
+// -------------------------------------------------------------------------------------------
+// "Esqueci a senha"
+// -------------------------------------------------------------------------------------------
+
+/** Pedidos aceitos por conta em uma hora: impede usar o sistema para lotar a caixa de alguém. */
+const PEDIDOS_REDEFINICAO_POR_HORA = 3;
+const MENSAGEM_LINK_INVALIDO = 'Este link de redefinição é inválido ou expirou. Peça um novo.';
+
+const hashDoToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/**
+ * Pede a redefinição de senha. É SILENCIOSO de propósito: e-mail inexistente, conta inativa
+ * ou excesso de pedidos não geram erro, e o controller responde igual em todos os casos
+ * (antes de esta função terminar), para não revelar quais e-mails estão cadastrados.
+ *
+ * O token (256 bits aleatórios) vai só no e-mail; o banco guarda o SHA-256. O link leva o
+ * token no fragmento (#), que o navegador não envia ao servidor: não aparece em logs de
+ * acesso nem no cabeçalho Referer.
+ */
+export async function solicitarRedefinicaoSenha(email: string, origem: OrigemAnonima = {}): Promise<void> {
+  const usuario = await prisma.usuario.findUnique({
+    where: { email },
+    select: { id: true, nome: true, email: true, ativo: true },
+  });
+  if (!usuario?.ativo) return;
+
+  const umaHoraAtras = new Date(Date.now() - 60 * 60_000);
+  const pedidosRecentes = await prisma.tokenRedefinicaoSenha.count({
+    where: { usuarioId: usuario.id, createdAt: { gte: umaHoraAtras } },
+  });
+  if (pedidosRecentes >= PEDIDOS_REDEFINICAO_POR_HORA) return;
+
+  const token = randomBytes(32).toString('base64url');
+  const agora = new Date();
+  await prisma.$transaction([
+    // Só o link mais recente vale: os anteriores ainda não usados expiram agora.
+    prisma.tokenRedefinicaoSenha.updateMany({
+      where: { usuarioId: usuario.id, usadoEm: null, expiraEm: { gt: agora } },
+      data: { expiraEm: agora },
+    }),
+    prisma.tokenRedefinicaoSenha.create({
+      data: {
+        usuarioId: usuario.id,
+        tokenHash: hashDoToken(token),
+        expiraEm: new Date(agora.getTime() + env.REDEFINICAO_SENHA_MINUTOS * 60_000),
+        ip: origem.ip ?? null,
+      },
+    }),
+  ]);
+
+  const link = new URL('/redefinir-senha', env.APP_URL);
+  link.hash = `token=${token}`;
+  await enviarEmail(
+    emailRedefinicaoSenha({
+      para: usuario.email,
+      nome: usuario.nome,
+      link: link.toString(),
+      minutos: env.REDEFINICAO_SENHA_MINUTOS,
+    }),
+  );
+}
+
+/**
+ * Redefine a senha com o token recebido por e-mail. O token vale uma vez: é consumido de
+ * forma atômica (duas requisições simultâneas com o mesmo link → só uma passa).
+ * Quem prova ter acesso ao e-mail também tem a conta desbloqueada e a senha provisória
+ * resolvida. Todas as sessões abertas caem, e o dono da conta recebe um aviso por e-mail.
+ */
+export async function redefinirSenha(
+  { token, novaSenha }: RedefinirSenhaInput,
+  origem: OrigemAnonima = {},
+): Promise<void> {
+  const registro = await prisma.tokenRedefinicaoSenha.findUnique({
+    where: { tokenHash: hashDoToken(token) },
+    select: {
+      id: true,
+      expiraEm: true,
+      usadoEm: true,
+      usuario: { select: { id: true, nome: true, email: true, ativo: true } },
+    },
+  });
+  if (!registro || registro.usadoEm || registro.expiraEm <= new Date() || !registro.usuario.ativo) {
+    throw new BusinessRuleError(MENSAGEM_LINK_INVALIDO, 'LINK_REDEFINICAO_INVALIDO');
+  }
+
+  const { usuario } = registro;
+  const novoHash = await bcrypt.hash(novaSenha, env.BCRYPT_SALT_ROUNDS);
+  const agora = new Date();
+
+  await prisma.$transaction(async (tx) => {
+    const consumido = await tx.tokenRedefinicaoSenha.updateMany({
+      where: { id: registro.id, usadoEm: null, expiraEm: { gt: agora } },
+      data: { usadoEm: agora },
+    });
+    if (consumido.count === 0) {
+      throw new BusinessRuleError(MENSAGEM_LINK_INVALIDO, 'LINK_REDEFINICAO_INVALIDO');
+    }
+    // Outros links ainda pendentes deixam de valer.
+    await tx.tokenRedefinicaoSenha.updateMany({
+      where: { usuarioId: usuario.id, usadoEm: null },
+      data: { usadoEm: agora },
+    });
+    await tx.usuario.update({
+      where: { id: usuario.id },
+      data: {
+        senhaHash: novoHash,
+        senhaAlteradaEm: agora,
+        deveTrocarSenha: false,
+        tentativasLoginFalhas: 0,
+        bloqueadoAte: null,
+      },
+    });
+    await registrarAuditoria(tx, origem, {
+      entidade: 'Usuario',
+      entidadeId: usuario.id,
+      acao: 'ATUALIZAR',
+      depois: { senhaRedefinidaPorEmail: true },
+    });
+  });
+
+  executarEmSegundoPlano('aviso de senha redefinida', () =>
+    enviarEmail(emailSenhaRedefinida({ para: usuario.email, nome: usuario.nome, quando: agora })),
+  );
 }

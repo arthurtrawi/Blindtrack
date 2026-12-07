@@ -26,3 +26,16 @@ export async function logout(): Promise<void> {
 export async function alterarSenha(senhaAtual: string, novaSenha: string): Promise<void> {
   await api.patch<undefined>('/auth/senha', { senhaAtual, novaSenha });
 }
+
+/**
+ * "Esqueci a senha". A API responde sempre igual (202), exista ou não o e-mail, para não
+ * revelar quem tem conta.
+ */
+export async function esqueciSenha(email: string): Promise<void> {
+  await api.post<unknown>('/auth/senha/esqueci', { email }, { ignorar401: true });
+}
+
+/** Redefine a senha com o token do link. 422 LINK_REDEFINICAO_INVALIDO: inválido, usado ou expirado. */
+export async function redefinirSenha(token: string, novaSenha: string): Promise<void> {
+  await api.post<undefined>('/auth/senha/redefinir', { token, novaSenha }, { ignorar401: true });
+}

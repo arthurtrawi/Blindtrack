@@ -1,19 +1,20 @@
 /**
  * Login compartilhado pelo portal e pelo painel; o destino depende do perfil.
  * A senha só existe no estado do formulário: nunca é gravada (nem em localStorage).
- * Recuperação de senha: oculta, porque o backend não oferece esse fluxo (planejamento §11.3).
+ * "Esqueci a senha" leva ao pedido de link por e-mail (/esqueci-senha).
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle, Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { TelaCarregando } from '@/components/layout/TelaCarregando';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/hooks/useAuth';
 import { useTituloPagina } from '@/hooks/useTituloPagina';
+import type { EstadoSenhaRedefinida } from '@/pages/auth/RedefinirSenhaPage';
 import type { EstadoNavegacaoLogin } from '@/routes/ProtectedRoute';
 import { ApiError } from '@/services/api';
 import { caminhoPermitido, rotaInicial } from '@/utils/permissoes';
@@ -55,6 +56,7 @@ export function LoginPage() {
 
   const sessaoExpirada = parametros.get('expirada') === '1' || motivoSaida === 'expirada';
   const destinoSolicitado = (local.state as EstadoNavegacaoLogin | null)?.de;
+  const senhaRedefinida = (local.state as Partial<EstadoSenhaRedefinida> | null)?.senhaRedefinida === true;
 
   if (status === 'verificando') return <TelaCarregando />;
   // Já autenticado (ex.: voltou para /login): segue para a sua área.
@@ -93,6 +95,16 @@ export function LoginPage() {
             <p className="text-sm text-slate-600">Gestão e acompanhamento de blindagem</p>
           </div>
         </header>
+
+        {senhaRedefinida && !erroGeral && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"
+          >
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p>Senha redefinida. Entre com a nova senha.</p>
+          </div>
+        )}
 
         {sessaoExpirada && !erroGeral && (
           <div
@@ -167,8 +179,10 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <p className="text-center text-xs text-slate-600">
-          Esqueceu a senha? Procure o atendimento da empresa para redefini-la.
+        <p className="text-center text-sm">
+          <Link to="/esqueci-senha" className="font-medium text-blue-700 underline-offset-4 hover:underline">
+            Esqueci a minha senha
+          </Link>
         </p>
       </div>
     </main>

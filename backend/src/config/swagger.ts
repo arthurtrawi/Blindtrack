@@ -9,7 +9,12 @@
  */
 import { z, type ZodType } from 'zod';
 import type { PerfilUsuario } from '../generated/prisma/client.js';
-import { alterarSenhaSchema, loginSchema } from '../validators/auth.schema.js';
+import {
+  alterarSenhaSchema,
+  esqueciSenhaSchema,
+  loginSchema,
+  redefinirSenhaSchema,
+} from '../validators/auth.schema.js';
 import {
   atualizarClienteSchema,
   criarClienteSchema,
@@ -139,6 +144,35 @@ export const OPERACOES: Operacao[] = [
     exemplo: { senhaAtual: 'senha-atual', novaSenha: 'NovaSenhaForte2026' },
     sucesso: { status: 204, retorno: 'vazio', descricao: 'Senha alterada' },
     erros: [422],
+  },
+  {
+    metodo: 'post',
+    caminho: '/auth/senha/esqueci',
+    tag: 'Autenticação',
+    perfis: 'PUBLICO',
+    corpo: esqueciSenhaSchema,
+    resumo: 'Esqueci a senha: pedir link de redefinição por e-mail',
+    descricao:
+      'Sempre responde 202 com a mesma mensagem, sem esperar o processamento: nem o conteúdo nem o tempo da ' +
+      'resposta revelam se o e-mail existe. Se a conta existir e estiver ativa, envia um link de uso único, válido ' +
+      'por REDEFINICAO_SENHA_MINUTOS, que invalida os links anteriores. Limites: por IP (429) e 3 pedidos por conta/hora.',
+    exemplo: { email: 'gestor@blindtrack.example' },
+    sucesso: { status: 202, retorno: 'objeto', descricao: 'Pedido recebido (mensagem genérica)' },
+    erros: [429],
+  },
+  {
+    metodo: 'post',
+    caminho: '/auth/senha/redefinir',
+    tag: 'Autenticação',
+    perfis: 'PUBLICO',
+    corpo: redefinirSenhaSchema,
+    resumo: 'Redefinir a senha com o link recebido por e-mail',
+    descricao:
+      'Consome o token (uso único), troca a senha, desbloqueia a conta, encerra todas as sessões e avisa o dono ' +
+      'da conta por e-mail. Link inválido, usado ou expirado: 422 LINK_REDEFINICAO_INVALIDO.',
+    exemplo: { token: 'token-de-43-caracteres-recebido-no-link-xxxxx', novaSenha: 'NovaSenhaForte2026' },
+    sucesso: { status: 204, retorno: 'vazio', descricao: 'Senha redefinida' },
+    erros: [422, 429],
   },
   // Usuários
   {

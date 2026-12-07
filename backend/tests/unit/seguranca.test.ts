@@ -5,9 +5,9 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { env } from '../../src/config/env.js';
+import { env, envSchema } from '../../src/config/env.js';
 import { errorHandler } from '../../src/middlewares/error-handler.js';
-import { criarLimiteLogin } from '../../src/middlewares/rate-limit.js';
+import { criarLimite, criarLimiteLogin } from '../../src/middlewares/rate-limit.js';
 import { requestLogger } from '../../src/middlewares/request-logger.js';
 import { gerarToken, verificarToken } from '../../src/services/auth.service.js';
 import { UnauthorizedError } from '../../src/utils/app-error.js';
@@ -28,6 +28,26 @@ describe('limite de tentativas de login', () => {
 
     expect(bloqueado.status).toBe(429);
     expect(bloqueado.body.error.code).toBe('TOO_MANY_REQUESTS');
+  });
+
+  it('"esqueci a senha": conta todo pedido, mesmo os respondidos com sucesso', async () => {
+    const app = express();
+    app.use(requestLogger);
+    const limite = criarLimite({
+      max: 2,
+      janelaMinutos: 15,
+      acao: 'redefinição de senha',
+      somenteFalhas: false,
+    });
+    app.post('/esqueci', limite, (_req, res) => {
+      res.status(202).json({});
+    });
+    app.use(errorHandler);
+
+    await request(app).post('/esqueci').expect(202);
+    await request(app).post('/esqueci').expect(202);
+    const bloqueado = await request(app).post('/esqueci').expect(429);
+    expect(bloqueado.body.error.message).toMatch(/redefinição de senha.*15 minutos/);
   });
 });
 
@@ -103,5 +123,20 @@ describe('máscara de dados pessoais nos logs HTTP (LGPD)', () => {
       nome: '[REDACTED]',
       status: 'ABERTA',
     });
+  });
+});
+
+describe('variáveis de ambiente', () => {
+  const minimo = { JWT_SECRET: 'x'.repeat(32), DATABASE_URL: 'postgresql://u:s@localhost:5432/db' };
+
+  it('opcional vazio (como o Docker Compose repassa) conta como ausente', () => {
+    const resultado = envSchema.safeParse({ ...minimo, SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '' });
+    expect(resultado.success).toBe(true);
+    expect(resultado.data?.SMTP_HOST).toBeUndefined();
+  });
+
+  it('APP_URL precisa ser http(s)', () => {
+    expect(envSchema.safeParse({ ...minimo, APP_URL: 'javascript:alert(1)' }).success).toBe(false);
+    expect(envSchema.safeParse({ ...minimo, APP_URL: 'https://blindtrack.example' }).success).toBe(true);
   });
 });
