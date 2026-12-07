@@ -4,10 +4,8 @@
  */
 import {
   Car,
-  KeyRound,
   ClipboardList,
   LayoutDashboard,
-  LogOut,
   Menu,
   Settings2,
   ShieldCheck,
@@ -17,12 +15,13 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LimiteDeErro } from '@/components/erros/LimiteDeErro';
 import { Carregando } from '@/components/ui/EstadoCarregamento';
+import { MenuUsuario } from '@/components/layout/MenuUsuario';
 import { useAuth } from '@/hooks/useAuth';
 import type { PerfilUsuario } from '@/types/usuario';
-import { PERFIS_MENU, ROTULO_PERFIL } from '@/utils/permissoes';
+import { PERFIS_MENU } from '@/utils/permissoes';
 
 interface ItemMenu {
   para: string;
@@ -91,11 +90,9 @@ function Marca() {
 }
 
 export function AdminLayout() {
-  const { usuario, sair } = useAuth();
-  const navegar = useNavigate();
+  const { usuario } = useAuth();
   const local = useLocation();
   const [gavetaAberta, setGavetaAberta] = useState(false);
-  const [saindo, setSaindo] = useState(false);
   const gaveta = useRef<HTMLDivElement>(null);
   const botaoMenu = useRef<HTMLButtonElement>(null);
   const conteudo = useRef<HTMLElement>(null);
@@ -126,24 +123,6 @@ export function AdminLayout() {
 
   if (!usuario) return null;
 
-  async function aoSair() {
-    setSaindo(true);
-    await sair();
-    navegar('/login', { replace: true });
-  }
-
-  const botaoSair = (
-    <button
-      type="button"
-      onClick={aoSair}
-      disabled={saindo}
-      className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white disabled:opacity-60"
-    >
-      <LogOut className="size-5" aria-hidden="true" />
-      {saindo ? 'Saindo...' : 'Sair'}
-    </button>
-  );
-
   return (
     <div className="min-h-dvh lg:pl-64">
       <a
@@ -154,12 +133,11 @@ export function AdminLayout() {
       </a>
 
       {/* Sidebar fixa (desktop) */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col justify-between bg-marinho-900 py-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-marinho-900 py-5 lg:flex">
         <div className="space-y-6 px-3">
           <Marca />
           <Navegacao perfil={usuario.perfil} />
         </div>
-        <div className="px-3">{botaoSair}</div>
       </aside>
 
       {/* Gaveta (mobile/tablet) */}
@@ -175,7 +153,7 @@ export function AdminLayout() {
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="relative flex h-full w-72 max-w-[85%] flex-col justify-between bg-marinho-900 py-5"
+            className="relative flex h-full w-72 max-w-[85%] flex-col bg-marinho-900 py-5"
           >
             <div className="space-y-6 px-3">
               <div className="flex items-center justify-between">
@@ -191,7 +169,6 @@ export function AdminLayout() {
               </div>
               <Navegacao perfil={usuario.perfil} aoNavegar={() => setGavetaAberta(false)} />
             </div>
-            <div className="px-3">{botaoSair}</div>
           </div>
         </div>
       )}
@@ -208,18 +185,8 @@ export function AdminLayout() {
           <Menu className="size-5" aria-hidden="true" />
         </button>
         <span className="lg:hidden" />
-        <div className="ml-auto flex items-center gap-3">
-          <div className="text-right text-sm leading-tight">
-            <p className="font-medium text-slate-900">{usuario.nome}</p>
-            <p className="text-xs text-slate-600">{ROTULO_PERFIL[usuario.perfil]}</p>
-          </div>
-          <Link
-            to="/alterar-senha"
-            className="inline-flex items-center gap-1.5 rounded-md p-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          >
-            <KeyRound className="size-4" aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">Alterar senha</span>
-          </Link>
+        <div className="ml-auto">
+          <MenuUsuario />
         </div>
       </header>
 

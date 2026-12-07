@@ -146,6 +146,24 @@ describe('Lista de ordens de serviço', () => {
     expect(consultas.at(-1)?.get('status')).toBe('EM_ANDAMENTO'); // filtros preservados
   });
 
+  it('no celular, os filtros extras ficam atrás de "Filtros (n)", que conta os ativos', async () => {
+    instalarApiFalsa({
+      'GET /auth/me': sessao('GESTOR'),
+      'GET /ordens-servico': () => json(paginado([ordemResumo()])),
+    });
+    renderizarApp('/painel/ordens?status=EM_ANDAMENTO&atrasada=true&placa=ABC');
+    const usuario = userEvent.setup();
+
+    // A placa não conta: ela está sempre à vista.
+    const botao = await screen.findByRole('button', { name: 'Filtros (2)' });
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+    expect(botao).toHaveAttribute('aria-controls', 'filtros-extras');
+    expect(document.getElementById('filtros-extras')).toHaveClass('hidden');
+    await usuario.click(botao);
+    expect(botao).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById('filtros-extras')).not.toHaveClass('hidden');
+  });
+
   it('TECNICO não vê "Nova OS"; ATENDIMENTO vê', async () => {
     instalarApiFalsa({ 'GET /auth/me': sessao('TECNICO'), 'GET /ordens-servico': () => json(paginado([])) });
     const { unmount } = renderizarApp('/painel/ordens');
@@ -190,11 +208,11 @@ describe('Detalhe da OS — etapas', () => {
     rotasDetalhe('TECNICO', ordem);
     renderizarApp('/painel/ordens/os-1');
 
-    await screen.findByRole('heading', { name: 'OS OS-2026-000001' });
+    await screen.findByRole('heading', { name: 'OS-2026-000001' });
     expect(
-      screen.queryByRole('button', { name: /Pausar|Concluir|Reabrir|Responsável|Prazo/ }),
+      screen.queryByRole('button', { name: /Pausar|Concluir|Reabrir|Responsável|Mais ações/ }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Suspender|Cancelar OS/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Suspender/ })).not.toBeInTheDocument();
   });
 
   it('pausar exige justificativa antes de enviar', async () => {
@@ -270,7 +288,8 @@ describe('Detalhe da OS — etapas', () => {
     renderizarApp('/painel/ordens/os-1');
     const usuario = userEvent.setup();
 
-    await usuario.click(await screen.findByRole('button', { name: 'Responsável de Instalação da manta' }));
+    await usuario.click(await screen.findByRole('button', { name: 'Mais ações de Instalação da manta' }));
+    await usuario.click(screen.getByRole('menuitem', { name: /responsável/ }));
     const dialogo = screen.getByRole('dialog');
     await waitFor(() => expect(within(dialogo).getAllByRole('option')).toHaveLength(3));
     await usuario.selectOptions(within(dialogo).getByLabelText('Responsável técnico'), 'id-tecnico');
@@ -301,7 +320,11 @@ describe('Detalhe da OS — ações da OS', () => {
     renderizarApp('/painel/ordens/os-1');
     const usuario = userEvent.setup();
 
-    await usuario.click(await screen.findByRole('button', { name: /Cancelar OS/ }));
+    // Ação destrutiva fica no menu "Mais ações", não ao lado das ações do dia a dia.
+    const maisAcoes = await screen.findByRole('button', { name: 'Mais ações' });
+    expect(screen.queryByRole('button', { name: /Cancelar OS/ })).not.toBeInTheDocument();
+    await usuario.click(maisAcoes);
+    await usuario.click(screen.getByRole('menuitem', { name: 'Cancelar OS' }));
     const dialogo = screen.getByRole('dialog', { name: 'Cancelar ordem de serviço' });
     expect(dialogo).toHaveTextContent('não pode ser desfeita');
     await usuario.type(within(dialogo).getByLabelText('Justificativa'), 'Cliente desistiu do serviço');

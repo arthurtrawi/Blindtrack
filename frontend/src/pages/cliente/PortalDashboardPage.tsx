@@ -15,7 +15,8 @@ import { AtrasoBadge, StatusOsBadge } from '@/components/status/StatusOsBadge';
 import { AtualizacoesPortal } from '@/components/timeline/AtualizacoesPortal';
 import { BlindagemTimeline } from '@/components/timeline/BlindagemTimeline';
 import { Card } from '@/components/ui/Card';
-import { Carregando, ErroCarregamento, Vazio } from '@/components/ui/EstadoCarregamento';
+import { ErroCarregamento, Vazio } from '@/components/ui/EstadoCarregamento';
+import { EsqueletoDetalhe, EsqueletoLista } from '@/components/ui/Esqueleto';
 import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useTituloPagina } from '@/hooks/useTituloPagina';
@@ -44,7 +45,7 @@ export function PortalDashboardPage() {
       </section>
 
       {ordens.estado.status === 'carregando' && !ordens.estado.dados && (
-        <Carregando texto="Carregando seus veículos..." />
+        <EsqueletoLista texto="Carregando seus veículos..." linhas={2} />
       )}
       {ordens.estado.status === 'erro' && (
         <ErroCarregamento erro={ordens.estado.erro} aoTentarNovamente={ordens.recarregar} />
@@ -93,7 +94,7 @@ function DetalheOrdem({ ordemId }: { ordemId: string }) {
   if (estado.status === 'erro') return <ErroCarregamento erro={estado.erro} aoTentarNovamente={recarregar} />;
   // Só exibe dados desta OS (ao trocar de veículo, não mostra a anterior).
   if (!estado.dados || estado.dados.id !== ordemId)
-    return <Carregando texto="Carregando o acompanhamento..." />;
+    return <EsqueletoDetalhe texto="Carregando o acompanhamento..." />;
 
   const ordem = estado.dados;
   return (

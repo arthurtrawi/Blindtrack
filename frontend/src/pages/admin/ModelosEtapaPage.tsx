@@ -22,6 +22,7 @@ import * as modeloService from '@/services/modeloEtapa.service';
 import type { ModeloEtapa } from '@/types/ordemServico';
 import { aplicarErrosDaApi } from '@/utils/formularios';
 import { campoTexto } from '@/utils/validacao';
+import { Alerta } from '@/components/ui/Alerta';
 
 const esquema = z.object({
   codigo: z
@@ -111,11 +112,7 @@ function ModeloForm({
       }
     >
       <form id="form-modelo" noValidate onSubmit={handleSubmit(salvar)} className="space-y-4">
-        {erroGeral && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {erroGeral}
-          </p>
-        )}
+        {erroGeral && <Alerta tom="erro">{erroGeral}</Alerta>}
         <Input
           rotulo="Código"
           readOnly={Boolean(modelo)}

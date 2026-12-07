@@ -52,6 +52,14 @@ export function primeiroNome(nome: string): string {
   return nome.trim().split(/\s+/)[0] ?? nome;
 }
 
+/** Iniciais para o avatar: primeira letra do primeiro e do último nome ("Ana Paula Souza" → "AS"). */
+export function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  const primeira = partes[0]?.[0] ?? '?';
+  const ultima = partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? '') : '';
+  return (primeira + ultima).toUpperCase();
+}
+
 /**
  * Data de um <input type="date"> (aaaa-mm-dd, fuso do navegador) → ISO 8601 com fuso,
  * como o backend exige. O horário padrão de 18:00 representa "até o fim do expediente".

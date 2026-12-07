@@ -18,6 +18,7 @@ import { ApiError } from '@/services/api';
 import * as authService from '@/services/auth.service';
 import { aplicarErrosDaApi } from '@/utils/formularios';
 import { campoSenha } from '@/utils/validacao';
+import { Alerta } from '@/components/ui/Alerta';
 
 const FORMATO_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -95,13 +96,13 @@ export function RedefinirSenhaPage() {
         </header>
 
         {linkInvalido ? (
-          <div
-            role="alert"
-            className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-6 text-sm text-amber-900"
+          <Alerta
+            tom="aviso"
+            papel="alert"
+            icone={LinkIcon}
+            titulo="Link inválido ou expirado"
+            className="shadow-sm"
           >
-            <p className="flex items-center gap-2 font-semibold">
-              <LinkIcon className="size-5" aria-hidden="true" /> Link inválido ou expirado
-            </p>
             <p>
               Este link de redefinição não vale mais: ele expira em pouco tempo, só pode ser usado uma vez e
               deixa de valer quando um link novo é pedido.
@@ -109,7 +110,7 @@ export function RedefinirSenhaPage() {
             <Link to="/esqueci-senha" className="font-medium text-blue-700 underline underline-offset-4">
               Pedir um link novo
             </Link>
-          </div>
+          </Alerta>
         ) : (
           <form
             noValidate
@@ -118,13 +119,9 @@ export function RedefinirSenhaPage() {
             aria-describedby={erroGeral ? 'erro-redefinir' : undefined}
           >
             {erroGeral && (
-              <p
-                id="erro-redefinir"
-                role="alert"
-                className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-              >
+              <Alerta tom="erro" id="erro-redefinir">
                 {erroGeral}
-              </p>
+              </Alerta>
             )}
             <Input
               rotulo="Nova senha"

@@ -4,7 +4,7 @@
  * "Esqueci a senha" leva ao pedido de link por e-mail (/esqueci-senha).
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -18,6 +18,7 @@ import type { EstadoSenhaRedefinida } from '@/pages/auth/RedefinirSenhaPage';
 import type { EstadoNavegacaoLogin } from '@/routes/ProtectedRoute';
 import { ApiError } from '@/services/api';
 import { caminhoPermitido, rotaInicial } from '@/utils/permissoes';
+import { Alerta } from '@/components/ui/Alerta';
 
 const esquemaLogin = z.object({
   email: z.string().trim().min(1, 'Informe o e-mail').pipe(z.email('E-mail inválido')),
@@ -97,22 +98,15 @@ export function LoginPage() {
         </header>
 
         {senhaRedefinida && !erroGeral && (
-          <div
-            role="status"
-            className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"
-          >
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <Alerta tom="sucesso">
             <p>Senha redefinida. Entre com a nova senha.</p>
-          </div>
+          </Alerta>
         )}
 
         {sessaoExpirada && !erroGeral && (
-          <div
-            role="status"
-            className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"
-          >
-            Sua sessão expirou. Entre novamente para continuar.
-          </div>
+          <Alerta tom="aviso">
+            <p>Sua sessão expirou. Entre novamente para continuar.</p>
+          </Alerta>
         )}
 
         <form
@@ -122,22 +116,15 @@ export function LoginPage() {
           aria-describedby={erroGeral ? 'erro-login' : undefined}
         >
           {erroGeral && (
-            <div
-              id="erro-login"
-              role="alert"
-              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-            >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <div>
-                <p>{erroGeral}</p>
-                {/* A API não diz se a conta foi bloqueada (para não revelar quais e-mails existem). */}
-                {statusErro === 401 && (
-                  <p className="mt-1 text-xs text-red-700">
-                    Várias tentativas com a senha errada bloqueiam o acesso por alguns minutos.
-                  </p>
-                )}
-              </div>
-            </div>
+            <Alerta tom="erro" id="erro-login">
+              <p>{erroGeral}</p>
+              {/* A API não diz se a conta foi bloqueada (para não revelar quais e-mails existem). */}
+              {statusErro === 401 && (
+                <p className="text-xs text-red-700">
+                  Várias tentativas com a senha errada bloqueiam o acesso por alguns minutos.
+                </p>
+              )}
+            </Alerta>
           )}
 
           <Input

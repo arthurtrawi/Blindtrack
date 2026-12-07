@@ -1,7 +1,8 @@
-import { AlertTriangle, Inbox, Loader2, RotateCcw } from 'lucide-react';
+import { Inbox, Loader2, RotateCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ApiError } from '@/services/api';
 import { Button } from './Button';
+import { Alerta } from '@/components/ui/Alerta';
 
 export function Carregando({ texto = 'Carregando...' }: { texto?: string }) {
   return (
@@ -20,21 +21,15 @@ interface ErroProps {
 /** Nunca deixa a tela em branco: mensagem compreensível + "Tentar novamente". */
 export function ErroCarregamento({ erro, aoTentarNovamente }: ErroProps) {
   return (
-    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-      <div className="flex items-start gap-2">
-        <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <div className="space-y-2">
-          <p className="font-medium">{erro.message}</p>
-          {erro.requestId && <p className="text-xs text-red-700">Código para o suporte: {erro.requestId}</p>}
-          {aoTentarNovamente && (
-            <Button variante="secondary" tamanho="sm" onClick={aoTentarNovamente}>
-              <RotateCcw className="size-4" aria-hidden="true" />
-              Tentar novamente
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
+    <Alerta tom="erro" titulo={erro.message}>
+      {erro.requestId && <p className="text-xs text-red-700">Código para o suporte: {erro.requestId}</p>}
+      {aoTentarNovamente && (
+        <Button variante="secondary" tamanho="sm" onClick={aoTentarNovamente} className="mt-1">
+          <RotateCcw className="size-4" aria-hidden="true" />
+          Tentar novamente
+        </Button>
+      )}
+    </Alerta>
   );
 }
 

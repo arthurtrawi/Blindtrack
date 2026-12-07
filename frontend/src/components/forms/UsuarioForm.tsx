@@ -22,6 +22,7 @@ import type { PerfilUsuario, Usuario } from '@/types/usuario';
 import { aplicarErrosDaApi } from '@/utils/formularios';
 import { ROTULO_PERFIL } from '@/utils/permissoes';
 import { campoEmail, campoSenha, campoTexto } from '@/utils/validacao';
+import { Alerta } from '@/components/ui/Alerta';
 
 const PERFIS = ['ADMIN', 'GESTOR', 'TECNICO', 'ATENDIMENTO', 'CLIENTE'] as const;
 
@@ -136,12 +137,9 @@ export function UsuarioForm({ usuario, aoFechar, aoSalvar }: UsuarioFormProps) {
         className="grid gap-4 sm:grid-cols-2"
       >
         {erroGeral && (
-          <p
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 sm:col-span-2"
-          >
+          <Alerta tom="erro" className="sm:col-span-2">
             {erroGeral}
-          </p>
+          </Alerta>
         )}
         <Input rotulo="Nome" erro={errors.nome?.message} {...register('nome')} />
         <Input

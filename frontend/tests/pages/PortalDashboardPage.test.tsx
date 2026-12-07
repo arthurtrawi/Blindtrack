@@ -48,8 +48,8 @@ describe('Portal do cliente', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     const botoes = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
-    // Só: sair, mostrar placa e baixar documento.
-    expect(botoes.every((rotulo) => /sair|placa|baixar/i.test(rotulo ?? ''))).toBe(true);
+    // Só: menu da conta, mostrar placa e baixar documento.
+    expect(botoes.every((rotulo) => /^conta:|placa|baixar/i.test(rotulo ?? ''))).toBe(true);
   });
 
   it('placa mascarada por padrão, com opção de mostrar', async () => {

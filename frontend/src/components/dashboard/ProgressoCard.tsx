@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/Card';
 import type { OrdemPortalDetalhe } from '@/types/portal';
 import { formatarData, formatarDataHora } from '@/utils/formatacao';
 import { calcularProgresso, indiceEtapaAtual } from '@/utils/progresso';
+import { Alerta } from '@/components/ui/Alerta';
 
 export function ProgressoCard({ ordem }: { ordem: OrdemPortalDetalhe }) {
   const etapas = [...ordem.etapas].sort((a, b) => a.ordem - b.ordem);
@@ -63,10 +64,12 @@ export function ProgressoCard({ ordem }: { ordem: OrdemPortalDetalhe }) {
         </dl>
 
         {ordem.atrasada && !entregue && (
-          <p className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            <AlarmClock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />A previsão de entrega foi
-            ultrapassada. Nossa equipe está trabalhando para concluir o serviço o quanto antes.
-          </p>
+          <Alerta tom="erro" papel="nenhum" icone={AlarmClock}>
+            <p>
+              A previsão de entrega foi ultrapassada. Nossa equipe está trabalhando para concluir o serviço o
+              quanto antes.
+            </p>
+          </Alerta>
         )}
       </div>
     </Card>

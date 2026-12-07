@@ -16,6 +16,7 @@ import * as veiculoService from '@/services/veiculo.service';
 import type { Veiculo } from '@/types/veiculo';
 import { aplicarErrosDaApi } from '@/utils/formularios';
 import { campoTexto, normalizarChassi, normalizarPlaca, REGEX_CHASSI, REGEX_PLACA } from '@/utils/validacao';
+import { Alerta } from '@/components/ui/Alerta';
 
 const anoMaximo = new Date().getFullYear() + 1;
 const campoAno = (nome: string) =>
@@ -127,12 +128,9 @@ export function VeiculoForm({ veiculo, aoFechar, aoSalvar }: VeiculoFormProps) {
         className="grid gap-4 sm:grid-cols-2"
       >
         {erroGeral && (
-          <p
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 sm:col-span-2"
-          >
+          <Alerta tom="erro" className="sm:col-span-2">
             {erroGeral}
-          </p>
+          </Alerta>
         )}
         <Input rotulo="Placa" placeholder="ABC1D23" erro={errors.placa?.message} {...register('placa')} />
         <Input rotulo="Chassi" erro={errors.chassi?.message} {...register('chassi')} />

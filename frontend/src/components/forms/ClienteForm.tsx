@@ -24,6 +24,7 @@ import {
   tipoDoDocumento,
   UFS,
 } from '@/utils/validacao';
+import { Alerta } from '@/components/ui/Alerta';
 
 const opcional = (max: number) => z.string().trim().max(max);
 
@@ -172,12 +173,9 @@ export function ClienteForm({ cliente, aoFechar, aoSalvar }: ClienteFormProps) {
         className="grid gap-4 sm:grid-cols-2"
       >
         {erroGeral && (
-          <p
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 sm:col-span-2"
-          >
+          <Alerta tom="erro" className="sm:col-span-2">
             {erroGeral}
-          </p>
+          </Alerta>
         )}
         {edicao ? (
           // Tipo de pessoa não muda na edição (seria outro cadastro); campo oculto mantém o valor.

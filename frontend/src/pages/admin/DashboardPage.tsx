@@ -17,7 +17,8 @@ import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusOsBadge } from '@/components/status/StatusOsBadge';
 import { Card } from '@/components/ui/Card';
-import { Carregando, ErroCarregamento, Vazio } from '@/components/ui/EstadoCarregamento';
+import { ErroCarregamento, Vazio } from '@/components/ui/EstadoCarregamento';
+import { EsqueletoIndicadores, EsqueletoLista } from '@/components/ui/Esqueleto';
 import { useApi } from '@/hooks/useApi';
 import { indicadores as carregarIndicadores } from '@/services/dashboard.service';
 import { listar as listarOrdens } from '@/services/ordemServico.service';
@@ -124,7 +125,7 @@ export function DashboardPage() {
       />
 
       {indicadores.estado.status === 'carregando' && !dados && (
-        <Carregando texto="Carregando indicadores..." />
+        <EsqueletoIndicadores texto="Carregando indicadores..." />
       )}
       {indicadores.estado.status === 'erro' && (
         <ErroCarregamento erro={indicadores.estado.erro} aoTentarNovamente={indicadores.recarregar} />
@@ -197,7 +198,9 @@ export function DashboardPage() {
               {atrasadas.estado.status === 'erro' && (
                 <ErroCarregamento erro={atrasadas.estado.erro} aoTentarNovamente={atrasadas.recarregar} />
               )}
-              {atrasadas.estado.status === 'carregando' && !atrasadas.estado.dados && <Carregando />}
+              {atrasadas.estado.status === 'carregando' && !atrasadas.estado.dados && (
+                <EsqueletoLista texto="Carregando..." linhas={3} />
+              )}
               {atrasadas.estado.dados &&
                 (atrasadas.estado.dados.data.length === 0 ? (
                   <Vazio titulo="Nenhuma ordem atrasada" />

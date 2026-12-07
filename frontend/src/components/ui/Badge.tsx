@@ -21,7 +21,7 @@ interface BadgeProps {
 export function Badge({ tom, texto, icone: Icone }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONS[tom]}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 whitespace-nowrap py-0.5 text-xs font-medium ring-1 ring-inset ${TONS[tom]}`}
     >
       {Icone && <Icone className="size-3.5" aria-hidden="true" strokeWidth={2} />}
       {texto}

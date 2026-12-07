@@ -26,8 +26,10 @@ export async function esperarLoginRecusado(pagina: Page): Promise<void> {
   await expect(pagina).toHaveURL(/\/login/);
 }
 
+/** "Sair" fica no menu da conta (avatar no cabeçalho), no painel e no portal. */
 export async function sair(pagina: Page): Promise<void> {
-  await pagina.getByRole('button', { name: 'Sair' }).click();
+  await pagina.getByRole('button', { name: /^Conta:/ }).click();
+  await pagina.getByRole('menuitem', { name: 'Sair' }).click();
   await expect(pagina).toHaveURL(/\/login/);
 }
 

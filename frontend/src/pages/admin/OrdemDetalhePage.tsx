@@ -3,7 +3,15 @@
  * cancelar, replanejar, observações) e abas de etapas, ocorrências, documentos e histórico.
  * Toda alteração passa pela API; depois do sucesso, os dados são recarregados.
  */
-import { ArrowLeft, CalendarClock, Pencil, PauseCircle, PlayCircle, XCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarClock,
+  MoreHorizontal,
+  Pencil,
+  PauseCircle,
+  PlayCircle,
+  XCircle,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { JustificativaDialog } from '@/components/forms/JustificativaDialog';
@@ -17,8 +25,10 @@ import { Abas } from '@/components/ui/Abas';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/CamposFormulario';
 import { Card } from '@/components/ui/Card';
-import { Carregando, ErroCarregamento, Vazio } from '@/components/ui/EstadoCarregamento';
+import { ErroCarregamento, Vazio } from '@/components/ui/EstadoCarregamento';
+import { EsqueletoDetalhe } from '@/components/ui/Esqueleto';
 import { Input } from '@/components/ui/Input';
+import { MenuSuspenso, type ItemMenu } from '@/components/ui/MenuSuspenso';
 import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermissao } from '@/hooks/usePermissao';
@@ -76,7 +86,8 @@ export function OrdemDetalhePage() {
     );
   }
   if (estado.status === 'erro') return <ErroCarregamento erro={estado.erro} aoTentarNovamente={recarregar} />;
-  if (!estado.dados || estado.dados.id !== id) return <Carregando texto="Carregando a ordem de serviço..." />;
+  if (!estado.dados || estado.dados.id !== id)
+    return <EsqueletoDetalhe texto="Carregando a ordem de serviço..." />;
 
   return <DetalheOrdem ordem={estado.dados} voltar={voltar} versao={versao} aoAlterar={atualizar} />;
 }
@@ -103,12 +114,23 @@ function DetalheOrdem({ ordem, voltar, versao, aoAlterar }: DetalheOrdemProps) {
   const podeEditarObservacoes =
     podeFazer('os.editarObservacoes') && (!encerrada || usuario?.perfil === 'ADMIN');
 
-  const acoesStatus: AcaoOrdem[] = [];
-  if (podeFazer('os.alterarStatus') && !encerrada) {
-    if (ordem.status === 'SUSPENSA') acoesStatus.push('RETOMAR');
-    else acoesStatus.push('SUSPENDER');
-    acoesStatus.push('CANCELAR');
-  }
+  // Suspender/Retomar ficam à vista; cancelar (destrutivo e raro) fica em "Mais ações".
+  const podeAlterarStatus = podeFazer('os.alterarStatus') && !encerrada;
+  const acaoPrincipal: AcaoOrdem | null = podeAlterarStatus
+    ? ordem.status === 'SUSPENSA'
+      ? 'RETOMAR'
+      : 'SUSPENDER'
+    : null;
+  const maisAcoes: ItemMenu[] = podeAlterarStatus
+    ? [
+        {
+          rotulo: TEXTO_ACAO.CANCELAR.botao,
+          icone: XCircle,
+          perigo: true,
+          aoSelecionar: () => setDialogo({ tipo: 'status', acao: 'CANCELAR' }),
+        },
+      ]
+    : [];
 
   function fechar() {
     setDialogo(null);
@@ -131,40 +153,67 @@ function DetalheOrdem({ ordem, voltar, versao, aoAlterar }: DetalheOrdemProps) {
     <>
       <PageHeader
         voltar={voltar}
-        titulo={`OS ${ordem.numero}`}
+        titulo={ordem.numero}
         descricao={
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <StatusOsBadge status={ordem.status} />
             {ordem.prazo.atrasada && <AtrasoBadge />}
-            <span>
-              {progresso.concluidas} de {progresso.aplicaveis} etapas concluídas ({progresso.percentual}%)
+            <span className="flex items-center gap-2">
+              <span
+                role="progressbar"
+                aria-label="Etapas concluídas"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progresso.percentual}
+                className="h-2 w-28 overflow-hidden rounded-full bg-slate-200"
+              >
+                <span
+                  className="block h-full rounded-full bg-blue-700"
+                  style={{ width: `${progresso.percentual}%` }}
+                />
+              </span>
+              <span>
+                {progresso.concluidas} de {progresso.aplicaveis} etapas concluídas ({progresso.percentual}%)
+              </span>
             </span>
           </span>
         }
         acoes={
           <>
-            {acoesStatus.map((acao) => {
-              const Icone = acao === 'CANCELAR' ? XCircle : acao === 'RETOMAR' ? PlayCircle : PauseCircle;
-              return (
-                <Button
-                  key={acao}
-                  variante={acao === 'CANCELAR' ? 'danger' : 'secondary'}
-                  onClick={() => setDialogo({ tipo: 'status', acao })}
-                >
-                  <Icone className="size-4" aria-hidden="true" /> {TEXTO_ACAO[acao].botao}
-                </Button>
-              );
-            })}
+            {acaoPrincipal && (
+              <Button
+                variante="secondary"
+                onClick={() => setDialogo({ tipo: 'status', acao: acaoPrincipal })}
+              >
+                {acaoPrincipal === 'RETOMAR' ? (
+                  <PlayCircle className="size-4" aria-hidden="true" />
+                ) : (
+                  <PauseCircle className="size-4" aria-hidden="true" />
+                )}{' '}
+                {TEXTO_ACAO[acaoPrincipal].botao}
+              </Button>
+            )}
             {podeFazer('os.replanejar') && !encerrada && (
               <Button
                 variante="secondary"
+                aria-label="Replanejar entrega"
                 onClick={() => {
                   setNovaPrevisao(isoParaData(ordem.previsaoEntrega));
                   setDialogo({ tipo: 'previsao' });
                 }}
               >
-                <CalendarClock className="size-4" aria-hidden="true" /> Replanejar entrega
+                <CalendarClock className="size-4" aria-hidden="true" />
+                <span className="sm:hidden">Replanejar</span>
+                <span className="hidden sm:inline">Replanejar entrega</span>
               </Button>
+            )}
+            {maisAcoes.length > 0 && (
+              <MenuSuspenso
+                rotulo="Mais ações"
+                itens={maisAcoes}
+                classeGatilho="inline-flex h-11 items-center md:h-10 justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                gatilho={<MoreHorizontal className="size-5" aria-hidden="true" />}
+              />
             )}
           </>
         }

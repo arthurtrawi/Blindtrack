@@ -178,7 +178,8 @@ describe('Logout e sessão expirada', () => {
     renderizarApp('/painel');
     const usuario = userEvent.setup();
 
-    await usuario.click(await screen.findByRole('button', { name: /sair/i }));
+    await usuario.click(await screen.findByRole('button', { name: /^Conta:/ }));
+    await usuario.click(screen.getByRole('menuitem', { name: 'Sair' }));
 
     expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
     expect(chamadas(fetch, 'POST /auth/logout')).toBe(1);
@@ -194,7 +195,8 @@ describe('Logout e sessão expirada', () => {
     renderizarApp('/painel');
     const usuario = userEvent.setup();
 
-    await usuario.click(await screen.findByRole('button', { name: /sair/i }));
+    await usuario.click(await screen.findByRole('button', { name: /^Conta:/ }));
+    await usuario.click(screen.getByRole('menuitem', { name: 'Sair' }));
 
     expect(await screen.findByLabelText('E-mail')).toBeInTheDocument();
   });

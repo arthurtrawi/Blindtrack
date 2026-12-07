@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/Input';
 import { useTituloPagina } from '@/hooks/useTituloPagina';
 import { ApiError } from '@/services/api';
 import * as authService from '@/services/auth.service';
+import { Alerta } from '@/components/ui/Alerta';
 
 const esquema = z.object({
   email: z.string().trim().min(1, 'Informe o e-mail').pipe(z.email('E-mail inválido')),
@@ -59,19 +60,13 @@ export function EsqueciSenhaPage() {
         </header>
 
         {enviadoPara ? (
-          <div
-            role="status"
-            className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-6 text-sm text-emerald-900"
-          >
-            <p className="flex items-center gap-2 font-semibold">
-              <MailCheck className="size-5" aria-hidden="true" /> Verifique o seu e-mail
-            </p>
+          <Alerta tom="sucesso" icone={MailCheck} titulo="Verifique o seu e-mail" className="shadow-sm">
             <p>
               Se <strong className="break-all">{enviadoPara}</strong> estiver cadastrado, você vai receber em
               instantes um link para criar uma nova senha.
             </p>
             <p>O link vale por pouco tempo e só pode ser usado uma vez. Confira também a caixa de spam.</p>
-          </div>
+          </Alerta>
         ) : (
           <form
             noValidate
@@ -83,13 +78,9 @@ export function EsqueciSenhaPage() {
               Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.
             </p>
             {erroGeral && (
-              <p
-                id="erro-esqueci"
-                role="alert"
-                className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-              >
+              <Alerta tom="erro" id="erro-esqueci">
                 {erroGeral}
-              </p>
+              </Alerta>
             )}
             <Input
               rotulo="E-mail"

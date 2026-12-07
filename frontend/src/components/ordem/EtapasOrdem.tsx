@@ -3,13 +3,24 @@
  * faz sentido (ex.: "Iniciar" apenas na próxima etapa da sequência), mas quem decide é o
  * backend: um 422 (RN09, RN12, RN17...) vira notificação com a mensagem e o código da regra.
  */
-import { CalendarClock, CheckCheck, Pause, Play, RotateCcw, SkipForward, UserRound } from 'lucide-react';
+import {
+  CalendarClock,
+  CheckCheck,
+  MoreHorizontal,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipForward,
+  UserRound,
+} from 'lucide-react';
 import { useState } from 'react';
 import { JustificativaDialog } from '@/components/forms/JustificativaDialog';
+import { Alerta } from '@/components/ui/Alerta';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/CamposFormulario';
 import { Input } from '@/components/ui/Input';
+import { MenuSuspenso, type ItemMenu } from '@/components/ui/MenuSuspenso';
 import { useApi } from '@/hooks/useApi';
 import { usePermissao } from '@/hooks/usePermissao';
 import { useToast } from '@/hooks/useToast';
@@ -119,6 +130,43 @@ export function EtapasOrdem({ ordem, aoAlterar }: EtapasOrdemProps) {
     }
   }
 
+  /** Ações secundárias da etapa: ficam no menu "⋯" para não competir com Iniciar/Concluir. */
+  function maisAcoesDe(etapa: Etapa, acoes: AcaoEtapa[]): ItemMenu[] {
+    const itens: ItemMenu[] = [];
+    const editavel = !encerrada && etapa.status !== 'CONCLUIDA' && etapa.status !== 'DISPENSADA';
+    if (podeAtribuir && editavel) {
+      itens.push({
+        rotulo: etapa.responsavelId ? 'Alterar responsável' : 'Definir responsável',
+        icone: UserRound,
+        aoSelecionar: () => abrirResponsavel(etapa),
+      });
+    }
+    if (podeFazer('etapa.alterarPrazo') && editavel) {
+      itens.push({
+        rotulo: etapa.previsaoConclusao ? 'Alterar previsão' : 'Definir previsão',
+        icone: CalendarClock,
+        aoSelecionar: () => {
+          setNovaPrevisao(isoParaData(etapa.previsaoConclusao));
+          setDialogo({ tipo: 'prazo', etapa });
+        },
+      });
+    }
+    for (const acao of acoes.filter((a) => a === 'DISPENSAR' || a === 'REABRIR')) {
+      itens.push({
+        rotulo: `${TEXTO_ACAO[acao].botao} etapa`,
+        icone: ICONES[acao],
+        perigo: acao === 'DISPENSAR',
+        aoSelecionar: () => setDialogo({ tipo: 'status', etapa, acao }),
+      });
+    }
+    return itens;
+  }
+
+  function abrirResponsavel(etapa: Etapa) {
+    setResponsavelId(etapa.responsavelId ?? '');
+    setDialogo({ tipo: 'responsavel', etapa });
+  }
+
   /** Ações de status que a interface oferece para a etapa (o backend valida de novo). */
   function acoesDe(etapa: Etapa, indice: number): AcaoEtapa[] {
     if (encerrada || suspensa) return [];
@@ -147,119 +195,130 @@ export function EtapasOrdem({ ordem, aoAlterar }: EtapasOrdemProps) {
   return (
     <div className="space-y-3">
       {suspensa && (
-        <p
-          role="status"
-          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
-        >
-          A OS está suspensa: retome-a para alterar o status das etapas.
-        </p>
+        <Alerta tom="aviso">
+          <p>A OS está suspensa: retome-a para alterar o status das etapas.</p>
+        </Alerta>
       )}
 
-      <ol className="divide-y divide-slate-100" aria-label="Etapas da ordem de serviço">
+      <ol className="space-y-2" aria-label="Etapas da ordem de serviço">
         {etapas.map((etapa, indice) => {
           const apresentacao = statusEtapa(etapa.status, 'interno');
           const finalizada = etapa.status === 'CONCLUIDA' || etapa.status === 'DISPENSADA';
+          const atual = indice === indiceAtual;
           const acoes = acoesDe(etapa, indice);
+          const acoesVisiveis = acoes.filter((a) => a !== 'DISPENSAR' && a !== 'REABRIR');
+          const maisAcoes = maisAcoesDe(etapa, acoes);
+          const semResponsavel = etapa.status === 'PENDENTE' && atual && !etapa.responsavelId && !encerrada;
+          const atalhoResponsavel = semResponsavel && podeAtribuir;
+          // Só o "⋯": fica na mesma linha (canto direito), inclusive no celular.
+          const emColuna = acoesVisiveis.length > 0 || atalhoResponsavel;
           return (
             <li
               key={etapa.id}
-              aria-current={indice === indiceAtual ? 'step' : undefined}
-              className={`flex flex-col gap-3 py-4 lg:flex-row lg:items-center ${indice === indiceAtual ? 'bg-blue-50/40' : ''}`}
+              aria-current={atual ? 'step' : undefined}
+              className={`flex gap-3 rounded-lg px-3 ${
+                emColuna ? 'flex-col lg:flex-row lg:items-center' : 'flex-row items-start lg:items-center'
+              } ${
+                atual
+                  ? 'border border-blue-200 bg-blue-50/60 py-4 shadow-[inset_3px_0_0_var(--color-blue-700)]'
+                  : finalizada
+                    ? 'py-2 text-slate-600'
+                    : 'border border-transparent py-3'
+              }`}
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="w-6 text-right text-xs text-slate-500 tabular-nums">{indice + 1}.</span>
-                  <p className="font-medium text-slate-900">{etapa.nome}</p>
+                  <p className={`font-medium ${finalizada ? 'text-slate-700' : 'text-slate-900'}`}>
+                    {etapa.nome}
+                  </p>
+                  {atual && (
+                    <span className="text-xs font-semibold tracking-wide text-blue-800 uppercase">
+                      Etapa atual
+                    </span>
+                  )}
                   <Badge tom={apresentacao.tom} texto={apresentacao.rotulo} icone={apresentacao.icone} />
-                  {!etapa.obrigatoria && <Badge tom="neutral" texto="Dispensável" />}
+                  {!etapa.obrigatoria && !finalizada && <Badge tom="neutral" texto="Dispensável" />}
                   {etapa.prazo.atrasada && (
                     <Badge tom="danger" texto={`Atrasada ${etapa.prazo.diasAtraso}d`} />
                   )}
                 </div>
-                <dl className="flex flex-wrap gap-x-4 gap-y-1 pl-8 text-xs text-slate-600">
-                  <div>
-                    <dt className="inline">Responsável: </dt>
-                    <dd className="inline font-medium text-slate-800">{etapa.responsavel?.nome ?? '—'}</dd>
-                  </div>
-                  {etapa.dataInicio && (
+                {finalizada ? (
+                  // Etapa encerrada: só o essencial, numa linha.
+                  <p className="pl-8 text-xs text-slate-600">
+                    {etapa.responsavel?.nome ?? 'Sem responsável'}
+                    {etapa.dataConclusao && (
+                      <>
+                        {' · '}concluída em{' '}
+                        <span className="tabular-nums">{formatarData(etapa.dataConclusao)}</span>
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <dl className="flex flex-wrap gap-x-4 gap-y-1 pl-8 text-xs text-slate-600">
                     <div>
-                      <dt className="inline">Início: </dt>
-                      <dd className="inline tabular-nums">{formatarData(etapa.dataInicio)}</dd>
+                      <dt className="inline">Responsável: </dt>
+                      <dd className="inline font-medium text-slate-800">{etapa.responsavel?.nome ?? '—'}</dd>
                     </div>
-                  )}
-                  {etapa.previsaoConclusao && (
-                    <div>
-                      <dt className="inline">Previsão: </dt>
-                      <dd className="inline tabular-nums">{formatarData(etapa.previsaoConclusao)}</dd>
-                    </div>
-                  )}
-                  {etapa.dataConclusao && (
-                    <div>
-                      <dt className="inline">Conclusão: </dt>
-                      <dd className="inline tabular-nums">{formatarData(etapa.dataConclusao)}</dd>
-                    </div>
-                  )}
-                </dl>
-                {etapa.status === 'PENDENTE' &&
-                  indice === indiceAtual &&
-                  !etapa.responsavelId &&
-                  !encerrada && (
-                    <p className="pl-8 text-xs text-amber-800">
-                      Defina o responsável antes de iniciar (RN10).
-                    </p>
-                  )}
+                    {etapa.dataInicio && (
+                      <div>
+                        <dt className="inline">Início: </dt>
+                        <dd className="inline tabular-nums">{formatarData(etapa.dataInicio)}</dd>
+                      </div>
+                    )}
+                    {etapa.previsaoConclusao && (
+                      <div>
+                        <dt className="inline">Previsão: </dt>
+                        <dd className="inline tabular-nums">{formatarData(etapa.previsaoConclusao)}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+                {semResponsavel && (
+                  <p className="pl-8 text-xs text-amber-800">Defina o responsável antes de iniciar (RN10).</p>
+                )}
               </div>
 
-              <div className="flex flex-wrap gap-2 pl-8 lg:pl-0">
-                {acoes.map((acao) => {
-                  const Icone = ICONES[acao];
-                  const direta = acao === 'INICIAR' || acao === 'RETOMAR';
-                  return (
-                    <Button
-                      key={acao}
-                      tamanho="sm"
-                      variante={acao === 'CONCLUIR' || acao === 'INICIAR' ? 'primary' : 'secondary'}
-                      carregando={direta && executando === etapa.id}
-                      disabled={executando !== null && executando !== etapa.id}
-                      onClick={() =>
-                        direta
-                          ? void executar(etapa, acao).catch(() => undefined)
-                          : setDialogo({ tipo: 'status', etapa, acao })
-                      }
-                      aria-label={`${TEXTO_ACAO[acao].botao} ${etapa.nome}`}
-                    >
-                      <Icone className="size-4" aria-hidden="true" />
-                      {TEXTO_ACAO[acao].botao}
+              {(emColuna || maisAcoes.length > 0) && (
+                <div className={`flex flex-wrap items-center gap-2 ${emColuna ? 'pl-8 lg:pl-0' : ''}`}>
+                  {/* Sem responsável, o próximo passo é defini-lo: atalho visível. */}
+                  {atalhoResponsavel && (
+                    <Button tamanho="sm" variante="secondary" onClick={() => abrirResponsavel(etapa)}>
+                      <UserRound className="size-4" aria-hidden="true" /> Definir responsável
                     </Button>
-                  );
-                })}
-                {podeAtribuir && !finalizada && !encerrada && (
-                  <Button
-                    tamanho="sm"
-                    variante="ghost"
-                    onClick={() => {
-                      setResponsavelId(etapa.responsavelId ?? '');
-                      setDialogo({ tipo: 'responsavel', etapa });
-                    }}
-                    aria-label={`Responsável de ${etapa.nome}`}
-                  >
-                    <UserRound className="size-4" aria-hidden="true" /> Responsável
-                  </Button>
-                )}
-                {podeFazer('etapa.alterarPrazo') && !finalizada && !encerrada && (
-                  <Button
-                    tamanho="sm"
-                    variante="ghost"
-                    onClick={() => {
-                      setNovaPrevisao(isoParaData(etapa.previsaoConclusao));
-                      setDialogo({ tipo: 'prazo', etapa });
-                    }}
-                    aria-label={`Prazo de ${etapa.nome}`}
-                  >
-                    <CalendarClock className="size-4" aria-hidden="true" /> Prazo
-                  </Button>
-                )}
-              </div>
+                  )}
+                  {acoesVisiveis.map((acao) => {
+                    const Icone = ICONES[acao];
+                    const direta = acao === 'INICIAR' || acao === 'RETOMAR';
+                    return (
+                      <Button
+                        key={acao}
+                        tamanho="sm"
+                        variante={acao === 'CONCLUIR' || acao === 'INICIAR' ? 'primary' : 'secondary'}
+                        carregando={direta && executando === etapa.id}
+                        disabled={executando !== null && executando !== etapa.id}
+                        onClick={() =>
+                          direta
+                            ? void executar(etapa, acao).catch(() => undefined)
+                            : setDialogo({ tipo: 'status', etapa, acao })
+                        }
+                        aria-label={`${TEXTO_ACAO[acao].botao} ${etapa.nome}`}
+                      >
+                        <Icone className="size-4" aria-hidden="true" />
+                        {TEXTO_ACAO[acao].botao}
+                      </Button>
+                    );
+                  })}
+                  {maisAcoes.length > 0 && (
+                    <MenuSuspenso
+                      rotulo={`Mais ações de ${etapa.nome}`}
+                      itens={maisAcoes}
+                      classeGatilho="inline-flex size-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      gatilho={<MoreHorizontal className="size-5" aria-hidden="true" />}
+                    />
+                  )}
+                </div>
+              )}
             </li>
           );
         })}

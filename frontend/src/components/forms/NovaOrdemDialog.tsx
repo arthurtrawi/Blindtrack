@@ -16,6 +16,7 @@ import * as clienteService from '@/services/cliente.service';
 import * as ordemService from '@/services/ordemServico.service';
 import type { OrdemServicoDetalhe } from '@/types/ordemServico';
 import { dataParaIso, hojeLocal } from '@/utils/formatacao';
+import { Alerta } from '@/components/ui/Alerta';
 
 interface NovaOrdemDialogProps {
   aberto: boolean;
@@ -102,11 +103,7 @@ export function NovaOrdemDialog({ aberto, aoFechar, aoCriar }: NovaOrdemDialogPr
       }
     >
       <form id="form-nova-os" noValidate onSubmit={enviar} className="space-y-4">
-        {erros['geral'] && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {erros['geral']}
-          </p>
-        )}
+        {erros['geral'] && <Alerta tom="erro">{erros['geral']}</Alerta>}
 
         <ClienteBusca
           valor={clienteId}

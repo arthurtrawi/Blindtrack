@@ -6,7 +6,7 @@
  * Depois da troca, o backend revoga as outras sessões e mantém esta (cookie novo).
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle, ArrowLeft, Eye, EyeOff, KeyRound, LogOut } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -21,6 +21,7 @@ import * as authService from '@/services/auth.service';
 import { aplicarErrosDaApi } from '@/utils/formularios';
 import { rotaInicial } from '@/utils/permissoes';
 import { campoSenha } from '@/utils/validacao';
+import { Alerta } from '@/components/ui/Alerta';
 
 const esquema = z
   .object({
@@ -121,16 +122,12 @@ export function AlterarSenhaPage() {
         </header>
 
         {obrigatoria && (
-          <div
-            role="status"
-            className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
-          >
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <Alerta tom="aviso">
             <p>
               Você entrou com uma <strong>senha provisória</strong>. Para proteger a sua conta, crie uma senha
               pessoal antes de continuar.
             </p>
-          </div>
+          </Alerta>
         )}
 
         <form
@@ -140,13 +137,9 @@ export function AlterarSenhaPage() {
           aria-describedby={erroGeral ? 'erro-senha' : undefined}
         >
           {erroGeral && (
-            <p
-              id="erro-senha"
-              role="alert"
-              className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-            >
+            <Alerta tom="erro" id="erro-senha">
               {erroGeral}
-            </p>
+            </Alerta>
           )}
           {/* Campo oculto: ajuda gerenciadores de senha a associar a nova senha à conta. */}
           <input type="hidden" name="username" autoComplete="username" value={usuario.email} readOnly />

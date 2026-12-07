@@ -12,6 +12,7 @@ import { baixarDocumento } from '@/services/portal.service';
 import type { DocumentoPortal } from '@/types/portal';
 import { formatarData } from '@/utils/formatacao';
 import { ROTULO_TIPO_DOCUMENTO } from '@/utils/status';
+import { Alerta } from '@/components/ui/Alerta';
 
 export function DocumentosPortal({ documentos }: { documentos: readonly DocumentoPortal[] }) {
   const [baixando, setBaixando] = useState<string | null>(null);
@@ -36,9 +37,9 @@ export function DocumentosPortal({ documentos }: { documentos: readonly Document
   return (
     <Card titulo="Documentos">
       {erro && (
-        <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <Alerta tom="erro" className="mb-3">
           {erro}
-        </p>
+        </Alerta>
       )}
       {documentos.length === 0 ? (
         <Vazio titulo="Nenhum documento disponível">

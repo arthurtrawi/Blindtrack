@@ -116,27 +116,27 @@ describe('Senha provisória: troca obrigatória', () => {
 });
 
 describe('Troca voluntária', () => {
-  it('o painel tem o link "Alterar senha" no cabeçalho; a tela oferece "Voltar"', async () => {
+  it('o menu da conta do painel leva a "Alterar senha"; a tela oferece "Voltar"', async () => {
     instalarApiFalsa({ 'GET /auth/me': () => json({ data: usuarioDe('GESTOR') }), ...rotasDoDashboard });
     renderizarApp('/painel');
+    const usuario = userEvent.setup();
 
-    await userEvent.setup().click(await screen.findByRole('link', { name: 'Alterar senha' }));
+    await usuario.click(await screen.findByRole('button', { name: /^Conta:/ }));
+    await usuario.click(screen.getByRole('menuitem', { name: 'Alterar senha' }));
 
     expect(await screen.findByRole('heading', { name: 'Alterar senha' })).toBeInTheDocument();
     expect(screen.getByLabelText('Senha atual')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Voltar/ })).toHaveAttribute('href', '/painel');
   });
 
-  it('o portal do cliente também tem o link no cabeçalho', async () => {
+  it('o portal do cliente também tem "Alterar senha" no menu da conta', async () => {
     instalarApiFalsa({
       'GET /auth/me': () => json({ data: usuarioDe('CLIENTE') }),
       'GET /cliente/minhas-ordens': () => json(paginado([])),
     });
     renderizarApp('/portal');
-    expect(await screen.findByRole('link', { name: 'Alterar senha' })).toHaveAttribute(
-      'href',
-      '/alterar-senha',
-    );
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^Conta:/ }));
+    expect(screen.getByRole('menuitem', { name: 'Alterar senha' })).toHaveAttribute('href', '/alterar-senha');
   });
 });
 
