@@ -23,6 +23,18 @@ export interface ApresentacaoStatus {
   icone: LucideIcon;
 }
 
+/**
+ * Cor sólida por tom, para preenchimentos (barras de gráfico). Contraste ≥ 3:1 com o fundo
+ * claro (WCAG 1.4.11); o número ao lado sempre traz o valor, então a cor nunca é a única pista.
+ */
+export const COR_SOLIDA_TOM: Record<TomBadge, string> = {
+  neutral: 'bg-slate-500',
+  info: 'bg-blue-700',
+  warning: 'bg-amber-600',
+  success: 'bg-green-700',
+  danger: 'bg-red-700',
+};
+
 export const STATUS_OS: Record<StatusOrdemServico, ApresentacaoStatus> = {
   ABERTA: { rotulo: 'Aberta', tom: 'neutral', icone: CircleDot },
   EM_ANDAMENTO: { rotulo: 'Em andamento', tom: 'info', icone: Loader },

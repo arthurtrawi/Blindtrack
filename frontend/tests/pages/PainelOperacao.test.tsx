@@ -103,6 +103,40 @@ describe('Dashboard', () => {
     expect(await screen.findByText(/4 dias · prev\./)).toBeInTheDocument();
   });
 
+  it('"Precisa de atenção" destaca o que resolver; sem pendências, mostra "Tudo em dia"', async () => {
+    instalarApiFalsa({
+      'GET /auth/me': sessao('GESTOR'),
+      'GET /dashboard/indicadores': () =>
+        json({ data: { ...indicadores, porStatus: { ...indicadores.porStatus, SUSPENSA: 2 } } }),
+      'GET /ordens-servico': () => json(paginado([])),
+    });
+    const { unmount } = renderizarApp('/painel');
+    const atencao = await screen.findByRole('region', { name: 'Precisa de atenção' });
+    expect(within(atencao).getByRole('link', { name: /Suspensas\s*2/ })).toHaveAttribute(
+      'href',
+      '/painel/ordens?status=SUSPENSA',
+    );
+    expect(screen.getByRole('region', { name: 'Visão geral' })).toHaveTextContent('Prontas para entrega');
+    unmount();
+
+    const zerado = {
+      ...indicadores,
+      ordensAtrasadas: 0,
+      etapasAtrasadas: 0,
+      ocorrenciasAtivas: 0,
+      porStatus: { ...indicadores.porStatus, SUSPENSA: 0 },
+    };
+    instalarApiFalsa({
+      'GET /auth/me': sessao('GESTOR'),
+      'GET /dashboard/indicadores': () => json({ data: zerado }),
+      'GET /ordens-servico': () => json(paginado([])),
+    });
+    renderizarApp('/painel');
+    const secao = await screen.findByRole('region', { name: 'Precisa de atenção' });
+    expect(secao).toHaveTextContent('Tudo em dia');
+    expect(within(secao).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('erro de rede mostra mensagem e "Tentar novamente"', async () => {
     instalarApiFalsa({
       'GET /auth/me': sessao('GESTOR'),
