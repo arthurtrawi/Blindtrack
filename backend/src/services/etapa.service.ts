@@ -27,6 +27,7 @@ import {
 import { prazoEtapa } from './domain/prazos.js';
 import { registrarHistorico } from './historico.service.js';
 import { buscarOrdemOperavel, obterOrdem, sincronizarStatusOrdem } from './ordem-servico.service.js';
+import { notificarClienteStatusOrdem, notificarEtapaAtribuida } from './notificacao.service.js';
 
 /** Perfis que podem ser responsáveis técnicos por uma etapa. */
 const PERFIS_RESPONSAVEIS: readonly PerfilUsuario[] = ['TECNICO', 'GESTOR'];
@@ -62,7 +63,7 @@ export async function alterarStatusEtapa(
   const resultado = await prisma.$transaction(async (tx) => {
     const etapa = await tx.etapaProcesso.findUnique({ where: { id } });
     if (!etapa) throw new NotFoundError('Etapa');
-    await buscarOrdemOperavel(tx, etapa.ordemServicoId);
+    const ordem = await buscarOrdemOperavel(tx, etapa.ordemServicoId);
 
     const etapasDaOrdem = await tx.etapaProcesso.findMany({
       where: { ordemServicoId: etapa.ordemServicoId },
@@ -145,8 +146,13 @@ export async function alterarStatusEtapa(
       where: { id },
       include: responsavelSelect,
     });
-    return { etapa: atualizada, statusOrdem };
+    return { etapa: atualizada, statusOrdem, statusOrdemAnterior: ordem.status };
   });
+  notificarClienteStatusOrdem(
+    resultado.etapa.ordemServicoId,
+    resultado.statusOrdemAnterior,
+    resultado.statusOrdem,
+  );
 
   return { ...resultado.etapa, prazo: prazoEtapa(resultado.etapa), statusOrdem: resultado.statusOrdem };
 }
@@ -205,6 +211,9 @@ export async function atribuirResponsavel(
     });
     return resultado;
   });
+  if (etapa.responsavelId !== responsavel.id) {
+    notificarEtapaAtribuida(id, responsavel.id, ctx.usuario.id);
+  }
   return { ...atualizada, prazo: prazoEtapa(atualizada) };
 }
 

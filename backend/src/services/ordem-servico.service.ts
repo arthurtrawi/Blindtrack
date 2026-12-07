@@ -26,6 +26,7 @@ import {
 import { recalcularStatusOrdem, validarAcaoOrdem } from './domain/ordem-servico.state-machine.js';
 import { prazoEtapa, prazoOrdem } from './domain/prazos.js';
 import { registrarHistorico } from './historico.service.js';
+import { notificarClienteStatusOrdem } from './notificacao.service.js';
 
 export const ROTULO_STATUS_OS: Record<StatusOrdemServico, string> = {
   ABERTA: 'Aberta',
@@ -333,7 +334,7 @@ export async function alterarStatusOrdem(
   dados: AlterarStatusOrdemInput,
   ctx: ContextoRequisicao,
 ) {
-  await prisma.$transaction(async (tx) => {
+  const mudanca = await prisma.$transaction(async (tx) => {
     const ordem = await tx.ordemServico.findUnique({
       where: { id },
       include: { etapas: { select: { codigo: true, status: true } } },
@@ -366,7 +367,9 @@ export async function alterarStatusOrdem(
       antes: { status: ordem.status },
       depois: { status: novo, acao: dados.acao, justificativa: dados.justificativa },
     });
+    return { anterior: ordem.status, novo };
   });
+  notificarClienteStatusOrdem(id, mudanca.anterior, mudanca.novo);
   return obterOrdem(id);
 }
 

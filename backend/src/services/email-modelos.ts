@@ -82,3 +82,124 @@ export function emailSenhaRedefinida(dados: { para: string; nome: string; quando
     <p style="margin:0;font-weight:bold;color:#991b1b">Se não foi você, procure imediatamente o administrador do sistema.</p>`),
   };
 }
+
+function botao(link: string, rotulo: string): string {
+  return `<p style="margin:24px 0">
+      <a href="${escaparHtml(link)}" style="background:#0b2545;color:#ffffff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold">${escaparHtml(rotulo)}</a>
+    </p>`;
+}
+
+export type StatusAvisoCliente =
+  | 'INICIADA'
+  | 'RETOMADA'
+  | 'SUSPENSA'
+  | 'PRONTA_PARA_ENTREGA'
+  | 'VOLTOU_PARA_ANDAMENTO'
+  | 'ENTREGUE'
+  | 'CANCELADA';
+
+/** Texto de cada aviso ao cliente. Nada interno (justificativas, nomes da equipe) vai no e-mail. */
+const AVISO_CLIENTE: Record<StatusAvisoCliente, { assunto: string; frase: string; detalhe: string }> = {
+  INICIADA: {
+    assunto: 'A blindagem do seu veículo começou',
+    frase: 'A blindagem do seu veículo começou.',
+    detalhe: 'Você pode acompanhar cada etapa pelo portal.',
+  },
+  RETOMADA: {
+    assunto: 'A blindagem do seu veículo foi retomada',
+    frase: 'A blindagem do seu veículo foi retomada.',
+    detalhe: 'Você pode acompanhar cada etapa pelo portal.',
+  },
+  SUSPENSA: {
+    assunto: 'A blindagem do seu veículo está temporariamente suspensa',
+    frase: 'A blindagem do seu veículo está temporariamente suspensa.',
+    detalhe: 'Nossa equipe vai entrar em contato com mais informações.',
+  },
+  PRONTA_PARA_ENTREGA: {
+    assunto: 'Seu veículo está pronto para entrega!',
+    frase: 'Boa notícia: a blindagem do seu veículo foi concluída e ele está pronto para entrega.',
+    detalhe: 'Entre em contato com a nossa equipe para combinar a retirada.',
+  },
+  VOLTOU_PARA_ANDAMENTO: {
+    assunto: 'Atualização da blindagem do seu veículo',
+    frase: 'O serviço no seu veículo voltou para andamento para um ajuste final.',
+    detalhe: 'Você pode acompanhar cada etapa pelo portal.',
+  },
+  ENTREGUE: {
+    assunto: 'Seu veículo foi entregue',
+    frase: 'A entrega do seu veículo foi registrada. Obrigado pela confiança!',
+    detalhe: 'Os documentos do serviço continuam disponíveis no portal.',
+  },
+  CANCELADA: {
+    assunto: 'Ordem de serviço cancelada',
+    frase: 'A ordem de serviço do seu veículo foi cancelada.',
+    detalhe: 'Em caso de dúvida, fale com a nossa equipe.',
+  },
+};
+
+export function emailStatusOrdemCliente(dados: {
+  para: string;
+  nome: string;
+  aviso: StatusAvisoCliente;
+  numero: string;
+  veiculo: string;
+  /** Link do portal; ausente quando o cliente ainda não tem acesso ao portal. */
+  link: string | null;
+}): Email {
+  const nome = primeiroNome(dados.nome);
+  const aviso = AVISO_CLIENTE[dados.aviso];
+  return {
+    para: dados.para,
+    assunto: `${aviso.assunto} (${dados.numero})`,
+    texto: [
+      `Olá, ${nome}!`,
+      '',
+      aviso.frase,
+      `Veículo: ${dados.veiculo} · OS ${dados.numero}`,
+      '',
+      aviso.detalhe,
+      ...(dados.link ? ['', `Acompanhe pelo portal: ${dados.link}`] : []),
+    ].join('\n'),
+    html: moldura(`
+    <p style="margin:0 0 12px">Olá, ${escaparHtml(nome)}!</p>
+    <p style="margin:0 0 12px;font-size:16px;font-weight:bold">${escaparHtml(aviso.frase)}</p>
+    <p style="margin:0 0 12px;font-size:14px;color:#334155">Veículo: ${escaparHtml(dados.veiculo)} · OS ${escaparHtml(dados.numero)}</p>
+    <p style="margin:0 0 12px">${escaparHtml(aviso.detalhe)}</p>
+    ${dados.link ? botao(dados.link, 'Acompanhar no portal') : ''}`),
+  };
+}
+
+export function emailEtapaAtribuida(dados: {
+  para: string;
+  nome: string;
+  etapa: string;
+  numero: string;
+  veiculo: string;
+  previsao: Date | null;
+  link: string;
+}): Email {
+  const nome = primeiroNome(dados.nome);
+  const previsao = dados.previsao
+    ? dados.previsao.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+    : null;
+  return {
+    para: dados.para,
+    assunto: `Nova etapa para você: ${dados.etapa} (${dados.numero})`,
+    texto: [
+      `Olá, ${nome}!`,
+      '',
+      `A etapa "${dados.etapa}" da ${dados.numero} foi atribuída a você.`,
+      `Veículo: ${dados.veiculo}`,
+      ...(previsao ? [`Previsão de conclusão: ${previsao}`] : []),
+      '',
+      `Abrir a OS: ${dados.link}`,
+    ].join('\n'),
+    html: moldura(`
+    <p style="margin:0 0 12px">Olá, ${escaparHtml(nome)}!</p>
+    <p style="margin:0 0 12px">A etapa <strong>${escaparHtml(dados.etapa)}</strong> da ${escaparHtml(dados.numero)} foi atribuída a você.</p>
+    <p style="margin:0 0 12px;font-size:14px;color:#334155">Veículo: ${escaparHtml(dados.veiculo)}${
+      previsao ? `<br>Previsão de conclusão: ${escaparHtml(previsao)}` : ''
+    }</p>
+    ${botao(dados.link, 'Abrir a OS')}`),
+  };
+}

@@ -33,6 +33,7 @@ x-env-api: &env-api
   SMTP_PASS: ${SMTP_PASS:-}
   EMAIL_REMETENTE: ${EMAIL_REMETENTE:-BlindTrack <nao-responda@blindtrack.example>}
   REDEFINICAO_SENHA_MINUTOS: ${REDEFINICAO_SENHA_MINUTOS:-30}
+  NOTIFICACOES_EMAIL: ${NOTIFICACOES_EMAIL:-true}
 
 x-seguranca: &seguranca
   security_opt:

@@ -52,7 +52,9 @@ Abra <http://localhost:8080> no próprio servidor (ou pelo proxy HTTPS, abaixo).
 
 ### E-mail (obrigatório para "esqueci a senha")
 
-O sistema envia e-mails (link de redefinição de senha e aviso de senha alterada). Preencha
+O sistema envia e-mails: link de redefinição de senha, aviso de senha alterada e os avisos
+automáticos (cliente quando o status da OS muda; técnico quando recebe uma etapa — para
+desligar estes, use `NOTIFICACOES_EMAIL=false`). Preencha
 `SMTP_*` e `EMAIL_REMETENTE` no `.env` com os dados do seu provedor (Google Workspace,
 Microsoft 365, Amazon SES, Brevo etc.) e `APP_URL` com o endereço público do site (os links
 dos e-mails apontam para ele). Sem `SMTP_HOST`, nenhum e-mail sai e a API registra um aviso

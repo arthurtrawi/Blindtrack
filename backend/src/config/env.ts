@@ -60,6 +60,11 @@ export const envSchema = z.object({
   EMAIL_REMETENTE: z.string().min(3).default('BlindTrack <nao-responda@blindtrack.example>'),
   // Só fora de produção: grava cada e-mail como arquivo JSON nesta pasta (testes E2E).
   EMAIL_ARQUIVO_DIR: textoOpcional,
+  // Avisos automáticos: cliente (mudança de status da OS) e técnico (etapa atribuída).
+  NOTIFICACOES_EMAIL: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
 
   UPLOAD_DIR: z.string().min(1).default('./uploads'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().max(50).default(10),
