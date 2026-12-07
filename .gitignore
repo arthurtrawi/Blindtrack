@@ -42,3 +42,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.swp
+
+# Backups do banco e dos documentos (dados pessoais — LGPD). Guardar fora do Git.
+backups/

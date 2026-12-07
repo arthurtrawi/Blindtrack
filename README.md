@@ -27,6 +27,7 @@ O repositório reúne os dois projetos do sistema:
 - [Usuários de teste](#usuários-de-teste)
 - [Comandos úteis](#comandos-úteis)
 - [Testes e qualidade](#testes-e-qualidade)
+- [Backup e restauração](#backup-e-restauração)
 - [Solução de problemas](#solução-de-problemas)
 - [Documentação detalhada](#documentação-detalhada)
 
@@ -121,6 +122,18 @@ cp .env.example .env         # o padrão já aponta para a API local
 npm ci
 cd ..
 ```
+
+### 5. Testes E2E (opcional)
+
+```bash
+cd e2e
+npm ci
+npm run navegadores          # baixa o Chromium usado pelo Playwright (uma vez só)
+cd ..
+```
+
+> Atalho: `npm run instalar` (na raiz) faz os passos de dependências de backend, frontend e
+> E2E de uma vez.
 
 ## Variáveis de ambiente
 
@@ -228,9 +241,11 @@ Criados pelo `npm run db:seed`. **Todos usam a senha definida em `SEED_SENHA_INI
 | Onde        | Comando                                 | O que faz                                             |
 | ----------- | --------------------------------------- | ----------------------------------------------------- |
 | raiz        | `npm run dev`                           | Liga banco + API + front de uma vez                   |
-| raiz        | `npm run instalar`                      | Instala as dependências dos dois projetos (`npm ci`)  |
+| raiz        | `npm run instalar`                      | Instala as dependências (backend, frontend, E2E)      |
 | raiz        | `npm run verificar`                     | Roda localmente as mesmas checagens do CI             |
 | raiz        | `npm run db:down`                       | Para o PostgreSQL (os dados são mantidos)             |
+| raiz        | `npm run e2e`                           | Testes E2E em navegador real (banco separado)         |
+| raiz        | `npm run backup`                        | Backup do banco e dos documentos em `backups/`        |
 | `backend/`  | `npm run dev`                           | API em modo desenvolvimento                           |
 | `backend/`  | `docker compose up -d` / `down`         | Sobe / para o PostgreSQL (os dados são mantidos)      |
 | `backend/`  | `npm run db:deploy`                     | Aplica as migrations                                  |
@@ -255,6 +270,26 @@ cd frontend && npm test    # componentes e telas (Vitest + Testing Library + axe
 - `npm run verificar` (na raiz) roda lint, formatação, tipos, testes e build dos dois projetos:
   é o mesmo roteiro do CI, bom para rodar antes de um `git push`.
 
+### Testes E2E (navegador real)
+
+```bash
+npm run e2e                          # na raiz (ou: cd e2e && npm test)
+cd e2e && npm run test:ui            # modo visual: vê o navegador clicando, passo a passo
+cd e2e && npm run relatorio          # abre o relatório da última execução
+```
+
+O Playwright abre um Chromium e usa o sistema como uma pessoa: faz login, navega, troca a
+senha provisória, bloqueia e desbloqueia uma conta, confere que o cliente só vê o próprio
+veículo. Ele liga sozinho uma API (porta `3100`) e o front compilado (porta `5174`) sobre um
+banco **separado**, `blindtrack_e2e`, recriado do zero a cada execução. Por isso:
+
+- **nunca** altera os seus dados de desenvolvimento;
+- pode rodar com o `npm run dev` ligado (portas diferentes);
+- só precisa do PostgreSQL no ar (`npm run db:up`).
+
+Se um teste falhar, a pasta `e2e/.saida/` guarda captura de tela e _trace_ (gravação passo a
+passo, aberta com `npx playwright show-trace <arquivo>`).
+
 ### Integração contínua (GitHub Actions)
 
 A cada `push` na `main` e em todo pull request, o GitHub roda
@@ -264,11 +299,39 @@ A cada `push` na `main` e em todo pull request, o GitHub roda
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Backend  | lint, Prettier, tipos, **todos os testes com um PostgreSQL 16 real**, build, `openapi.json` em dia e vulnerabilidades altas nas dependências |
 | Frontend | lint, Prettier, testes de telas e acessibilidade, build e vulnerabilidades altas nas dependências                                            |
+| E2E      | roda depois dos dois anteriores: os testes do Playwright em Chromium, com API e PostgreSQL reais; se falhar, guarda o relatório na execução  |
 
 O resultado aparece na aba **Actions** do GitHub e no selo no topo deste README (verde = tudo
 certo). No CI, se o banco de testes não subir, a execução **falha**: ela nunca passa "verde"
 com os testes de integração ignorados. Nenhum segredo real é usado; as senhas do CI são
 descartáveis e existem só durante a execução.
+
+## Backup e restauração
+
+```bash
+npm run backup                                     # cria backups/AAAA-MM-DD_HHMMSS/
+npm run backup:restaurar                           # lista os backups disponíveis
+npm run backup:restaurar -- ultimo                 # mostra o que faria (não altera nada)
+npm run backup:restaurar -- ultimo --confirmar     # restaura de verdade
+```
+
+Cada backup tem o banco inteiro (`banco.dump`), os documentos enviados (`uploads.tar.gz`) e
+um `info.json` com o SHA-256 de cada arquivo. O dump é conferido logo após ser criado. Os 14
+mais recentes são mantidos (ajuste com `BACKUP_MANTER`); a pasta pode ser trocada com
+`BACKUP_DIR`.
+
+A restauração:
+
+- só executa com `--confirmar`; sem ele, apenas descreve o que faria;
+- recusa arquivos corrompidos ou alterados (o SHA-256 não confere);
+- **antes** de sobrescrever o banco principal, faz sozinha um backup do estado atual
+  (`*_antes-de-restaurar`), para dar para desfazer;
+- com `--banco <nome>`, restaura em um banco separado, sem tocar no principal. É a forma
+  segura de conferir se um backup está bom.
+
+> ⚠️ Os backups contêm **dados pessoais** (LGPD). A pasta `backups/` fica fora do Git e só o
+> seu usuário consegue ler os arquivos. Guarde uma cópia fora desta máquina (HD externo ou
+> nuvem com criptografia): um backup no mesmo disco não protege contra a perda do disco.
 
 ## Solução de problemas
 

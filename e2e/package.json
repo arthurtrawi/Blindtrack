@@ -1,0 +1,25 @@
+{
+  "name": "blindtrack-e2e",
+  "version": "0.1.0",
+  "description": "Testes de ponta a ponta (E2E) do BlindTrack: navegador real + API + PostgreSQL",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "relatorio": "playwright show-report .saida/relatorio",
+    "typecheck": "tsc --noEmit",
+    "navegadores": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "typescript": "5.9.3"
+  }
+}

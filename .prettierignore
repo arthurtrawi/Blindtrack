@@ -1,0 +1,4 @@
+# Saídas geradas (relatórios E2E, backups) não são código-fonte.
+e2e/.saida/
+backups/
+**/package-lock.json

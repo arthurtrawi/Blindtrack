@@ -128,3 +128,71 @@ jobs:
 
       - name: Vulnerabilidades (dependências de produção)
         run: npm audit --omit=dev --audit-level=high
+
+  e2e:
+    name: E2E (navegador real)
+    # Só roda se backend e frontend passaram: E2E é o teste mais caro.
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: blindtrack
+          POSTGRES_PASSWORD: senha-apenas-do-ci
+          POSTGRES_DB: blindtrack
+          TZ: UTC
+          PGTZ: UTC
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blindtrack -d blindtrack"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # O e2e/iniciar-api.mjs cria o banco blindtrack_e2e a partir desta conexão.
+    env:
+      JWT_SECRET: segredo-descartavel-do-ci-com-mais-de-32-caracteres
+      BCRYPT_SALT_ROUNDS: '10'
+      DATABASE_URL: postgresql://blindtrack:senha-apenas-do-ci@localhost:5432/blindtrack?schema=public
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Instalar dependências (backend, frontend, e2e)
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          npm ci --prefix e2e
+
+      - name: Instalar o Chromium do Playwright
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Tipos dos testes E2E
+        working-directory: e2e
+        run: npm run typecheck
+
+      - name: Testes E2E
+        working-directory: e2e
+        run: npm test
+
+      - name: Guardar relatório e traces (se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorio-e2e
+          path: e2e/.saida/
+          retention-days: 7
