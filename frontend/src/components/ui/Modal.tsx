@@ -84,7 +84,7 @@ export function Modal({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
       <div
-        className="absolute inset-0 bg-slate-900/50"
+        className="absolute inset-0 bg-black/50"
         aria-hidden="true"
         onClick={() => {
           if (!bloqueado) aoFechar();

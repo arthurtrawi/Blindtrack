@@ -4,7 +4,7 @@
  * "Esqueci a senha" leva ao pedido de link por e-mail (/esqueci-senha).
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -19,6 +19,8 @@ import type { EstadoNavegacaoLogin } from '@/routes/ProtectedRoute';
 import { ApiError } from '@/services/api';
 import { caminhoPermitido, rotaInicial } from '@/utils/permissoes';
 import { Alerta } from '@/components/ui/Alerta';
+import { TelaAutenticacao } from '@/components/layout/TelaAutenticacao';
+import { SimboloLogo } from '@/components/marca/Logo';
 
 const esquemaLogin = z.object({
   email: z.string().trim().min(1, 'Informe o e-mail').pipe(z.email('E-mail inválido')),
@@ -85,93 +87,90 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-sm space-y-6">
-        <header className="flex flex-col items-center gap-3 text-center">
-          <span className="rounded-xl bg-marinho-900 p-3 text-white shadow-sm">
-            <ShieldCheck className="size-8" aria-hidden="true" />
-          </span>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-marinho-900">BlindTrack</h1>
-            <p className="text-sm text-slate-600">Gestão e acompanhamento de blindagem</p>
-          </div>
-        </header>
+    <TelaAutenticacao>
+      <header className="flex flex-col items-center gap-3 text-center">
+        {/* No desktop o painel da marca já mostra o símbolo. */}
+        <SimboloLogo className="size-14 lg:hidden" />
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-marinho-900">BlindTrack</h1>
+          <p className="text-sm text-slate-600">Gestão e acompanhamento de blindagem</p>
+        </div>
+      </header>
 
-        {senhaRedefinida && !erroGeral && (
-          <Alerta tom="sucesso">
-            <p>Senha redefinida. Entre com a nova senha.</p>
+      {senhaRedefinida && !erroGeral && (
+        <Alerta tom="sucesso">
+          <p>Senha redefinida. Entre com a nova senha.</p>
+        </Alerta>
+      )}
+
+      {sessaoExpirada && !erroGeral && (
+        <Alerta tom="aviso">
+          <p>Sua sessão expirou. Entre novamente para continuar.</p>
+        </Alerta>
+      )}
+
+      <form
+        noValidate
+        onSubmit={handleSubmit(aoEnviar)}
+        className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        aria-describedby={erroGeral ? 'erro-login' : undefined}
+      >
+        {erroGeral && (
+          <Alerta tom="erro" id="erro-login">
+            <p>{erroGeral}</p>
+            {/* A API não diz se a conta foi bloqueada (para não revelar quais e-mails existem). */}
+            {statusErro === 401 && (
+              <p className="text-xs text-red-700">
+                Várias tentativas com a senha errada bloqueiam o acesso por alguns minutos.
+              </p>
+            )}
           </Alerta>
         )}
 
-        {sessaoExpirada && !erroGeral && (
-          <Alerta tom="aviso">
-            <p>Sua sessão expirou. Entre novamente para continuar.</p>
-          </Alerta>
-        )}
+        <Input
+          rotulo="E-mail"
+          type="email"
+          autoComplete="username"
+          inputMode="email"
+          autoFocus
+          erro={errors.email?.message}
+          {...register('email')}
+        />
 
-        <form
-          noValidate
-          onSubmit={handleSubmit(aoEnviar)}
-          className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
-          aria-describedby={erroGeral ? 'erro-login' : undefined}
-        >
-          {erroGeral && (
-            <Alerta tom="erro" id="erro-login">
-              <p>{erroGeral}</p>
-              {/* A API não diz se a conta foi bloqueada (para não revelar quais e-mails existem). */}
-              {statusErro === 401 && (
-                <p className="text-xs text-red-700">
-                  Várias tentativas com a senha errada bloqueiam o acesso por alguns minutos.
-                </p>
+        <Input
+          rotulo="Senha"
+          type={mostrarSenha ? 'text' : 'password'}
+          autoComplete="current-password"
+          erro={errors.senha?.message}
+          acessorio={
+            <button
+              type="button"
+              onClick={() => setMostrarSenha((v) => !v)}
+              aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+              aria-pressed={mostrarSenha}
+              className="rounded p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            >
+              {mostrarSenha ? (
+                <EyeOff className="size-4" aria-hidden="true" />
+              ) : (
+                <Eye className="size-4" aria-hidden="true" />
               )}
-            </Alerta>
-          )}
+            </button>
+          }
+          {...register('senha')}
+        />
 
-          <Input
-            rotulo="E-mail"
-            type="email"
-            autoComplete="username"
-            inputMode="email"
-            autoFocus
-            erro={errors.email?.message}
-            {...register('email')}
-          />
+        <Button type="submit" carregando={isSubmitting} className="w-full">
+          {!isSubmitting && <LogIn className="size-4" aria-hidden="true" />}
+          {isSubmitting ? 'Entrando...' : 'Entrar'}
+        </Button>
+      </form>
 
-          <Input
-            rotulo="Senha"
-            type={mostrarSenha ? 'text' : 'password'}
-            autoComplete="current-password"
-            erro={errors.senha?.message}
-            acessorio={
-              <button
-                type="button"
-                onClick={() => setMostrarSenha((v) => !v)}
-                aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                aria-pressed={mostrarSenha}
-                className="rounded p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              >
-                {mostrarSenha ? (
-                  <EyeOff className="size-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="size-4" aria-hidden="true" />
-                )}
-              </button>
-            }
-            {...register('senha')}
-          />
-
-          <Button type="submit" carregando={isSubmitting} className="w-full">
-            {!isSubmitting && <LogIn className="size-4" aria-hidden="true" />}
-            {isSubmitting ? 'Entrando...' : 'Entrar'}
-          </Button>
-        </form>
-
-        <p className="text-center text-sm">
-          <Link to="/esqueci-senha" className="font-medium text-blue-700 underline-offset-4 hover:underline">
-            Esqueci a minha senha
-          </Link>
-        </p>
-      </div>
-    </main>
+      <p className="text-center text-sm">
+        <Link to="/esqueci-senha" className="font-medium text-blue-700 underline-offset-4 hover:underline">
+          Esqueci a minha senha
+        </Link>
+      </p>
+    </TelaAutenticacao>
   );
 }

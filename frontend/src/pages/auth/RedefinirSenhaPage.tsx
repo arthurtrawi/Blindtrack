@@ -19,6 +19,7 @@ import * as authService from '@/services/auth.service';
 import { aplicarErrosDaApi } from '@/utils/formularios';
 import { campoSenha } from '@/utils/validacao';
 import { Alerta } from '@/components/ui/Alerta';
+import { TelaAutenticacao } from '@/components/layout/TelaAutenticacao';
 
 const FORMATO_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -83,92 +84,87 @@ export function RedefinirSenhaPage() {
   const tipo = mostrar ? 'text' : 'password';
 
   return (
-    <main
-      id="conteudo"
-      className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 py-10"
-    >
-      <div className="w-full max-w-sm space-y-6">
-        <header className="flex flex-col items-center gap-3 text-center">
-          <span className="rounded-xl bg-marinho-900 p-3 text-white shadow-sm">
-            <KeyRound className="size-8" aria-hidden="true" />
-          </span>
-          <h1 className="text-2xl font-semibold tracking-tight text-marinho-900">Criar nova senha</h1>
-        </header>
+    <TelaAutenticacao>
+      <header className="flex flex-col items-center gap-3 text-center">
+        <span className="rounded-xl bg-marinho-900 p-3 text-white shadow-sm">
+          <KeyRound className="size-8" aria-hidden="true" />
+        </span>
+        <h1 className="text-2xl font-semibold tracking-tight text-marinho-900">Criar nova senha</h1>
+      </header>
 
-        {linkInvalido ? (
-          <Alerta
-            tom="aviso"
-            papel="alert"
-            icone={LinkIcon}
-            titulo="Link inválido ou expirado"
-            className="shadow-sm"
-          >
-            <p>
-              Este link de redefinição não vale mais: ele expira em pouco tempo, só pode ser usado uma vez e
-              deixa de valer quando um link novo é pedido.
-            </p>
-            <Link to="/esqueci-senha" className="font-medium text-blue-700 underline underline-offset-4">
-              Pedir um link novo
-            </Link>
-          </Alerta>
-        ) : (
-          <form
-            noValidate
-            onSubmit={handleSubmit(salvar)}
-            className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
-            aria-describedby={erroGeral ? 'erro-redefinir' : undefined}
-          >
-            {erroGeral && (
-              <Alerta tom="erro" id="erro-redefinir">
-                {erroGeral}
-              </Alerta>
-            )}
-            <Input
-              rotulo="Nova senha"
-              type={tipo}
-              autoComplete="new-password"
-              autoFocus
-              dica="Mínimo de 10 caracteres, com letras e números."
-              erro={errors.novaSenha?.message}
-              acessorio={
-                <button
-                  type="button"
-                  onClick={() => setMostrar((v) => !v)}
-                  aria-label={mostrar ? 'Ocultar senhas' : 'Mostrar senhas'}
-                  aria-pressed={mostrar}
-                  className="rounded p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-                >
-                  {mostrar ? (
-                    <EyeOff className="size-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="size-4" aria-hidden="true" />
-                  )}
-                </button>
-              }
-              {...register('novaSenha')}
-            />
-            <Input
-              rotulo="Repita a nova senha"
-              type={tipo}
-              autoComplete="new-password"
-              erro={errors.confirmacao?.message}
-              {...register('confirmacao')}
-            />
-            <Button type="submit" carregando={isSubmitting} className="w-full">
-              Salvar nova senha
-            </Button>
-          </form>
-        )}
-
-        <div className="flex justify-center">
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 underline-offset-4 hover:underline"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" /> Voltar para o login
+      {linkInvalido ? (
+        <Alerta
+          tom="aviso"
+          papel="alert"
+          icone={LinkIcon}
+          titulo="Link inválido ou expirado"
+          className="shadow-sm"
+        >
+          <p>
+            Este link de redefinição não vale mais: ele expira em pouco tempo, só pode ser usado uma vez e
+            deixa de valer quando um link novo é pedido.
+          </p>
+          <Link to="/esqueci-senha" className="font-medium text-blue-700 underline underline-offset-4">
+            Pedir um link novo
           </Link>
-        </div>
+        </Alerta>
+      ) : (
+        <form
+          noValidate
+          onSubmit={handleSubmit(salvar)}
+          className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+          aria-describedby={erroGeral ? 'erro-redefinir' : undefined}
+        >
+          {erroGeral && (
+            <Alerta tom="erro" id="erro-redefinir">
+              {erroGeral}
+            </Alerta>
+          )}
+          <Input
+            rotulo="Nova senha"
+            type={tipo}
+            autoComplete="new-password"
+            autoFocus
+            dica="Mínimo de 10 caracteres, com letras e números."
+            erro={errors.novaSenha?.message}
+            acessorio={
+              <button
+                type="button"
+                onClick={() => setMostrar((v) => !v)}
+                aria-label={mostrar ? 'Ocultar senhas' : 'Mostrar senhas'}
+                aria-pressed={mostrar}
+                className="rounded p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              >
+                {mostrar ? (
+                  <EyeOff className="size-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="size-4" aria-hidden="true" />
+                )}
+              </button>
+            }
+            {...register('novaSenha')}
+          />
+          <Input
+            rotulo="Repita a nova senha"
+            type={tipo}
+            autoComplete="new-password"
+            erro={errors.confirmacao?.message}
+            {...register('confirmacao')}
+          />
+          <Button type="submit" carregando={isSubmitting} className="w-full">
+            Salvar nova senha
+          </Button>
+        </form>
+      )}
+
+      <div className="flex justify-center">
+        <Link
+          to="/login"
+          className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 underline-offset-4 hover:underline"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" /> Voltar para o login
+        </Link>
       </div>
-    </main>
+    </TelaAutenticacao>
   );
 }

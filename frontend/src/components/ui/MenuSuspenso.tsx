@@ -6,7 +6,7 @@
  * - itens podem ser ações (botão) ou links de navegação.
  * Usado no menu da conta e nas ações secundárias da OS e das etapas.
  */
-import type { LucideIcon } from 'lucide-react';
+import { Check, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -18,6 +18,10 @@ export interface ItemMenu {
   aoSelecionar?: () => void;
   /** Navegação: renderiza um link. */
   para?: string;
+  /** Opção de escolha única (ex.: tema): vira "menuitemradio" com marca de seleção. */
+  marcado?: boolean;
+  /** Linha divisória antes do item (separa grupos). */
+  separadorAntes?: boolean;
 }
 
 interface MenuSuspensoProps {
@@ -121,14 +125,19 @@ export function MenuSuspenso({
               const conteudo = (
                 <>
                   {item.icone && <item.icone className="size-4 shrink-0" aria-hidden="true" />}
-                  {item.rotulo}
+                  <span className="flex-1">{item.rotulo}</span>
+                  {item.marcado && <Check className="size-4 shrink-0 text-blue-700" aria-hidden="true" />}
                 </>
               );
               const registrar = (el: HTMLElement | null) => {
                 refsItens.current[indice] = el;
               };
               return (
-                <li key={item.rotulo} role="none">
+                <li
+                  key={item.rotulo}
+                  role="none"
+                  className={item.separadorAntes ? 'mt-1 border-t border-slate-100 pt-1' : undefined}
+                >
                   {item.para ? (
                     <Link
                       ref={registrar}
@@ -144,7 +153,8 @@ export function MenuSuspenso({
                     <button
                       ref={registrar}
                       type="button"
-                      role="menuitem"
+                      role={item.marcado === undefined ? 'menuitem' : 'menuitemradio'}
+                      aria-checked={item.marcado}
                       tabIndex={-1}
                       onClick={() => {
                         fechar();

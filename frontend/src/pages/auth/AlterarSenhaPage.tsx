@@ -22,6 +22,7 @@ import { aplicarErrosDaApi } from '@/utils/formularios';
 import { rotaInicial } from '@/utils/permissoes';
 import { campoSenha } from '@/utils/validacao';
 import { Alerta } from '@/components/ui/Alerta';
+import { TelaAutenticacao } from '@/components/layout/TelaAutenticacao';
 
 const esquema = z
   .object({
@@ -104,90 +105,85 @@ export function AlterarSenhaPage() {
   );
 
   return (
-    <main
-      id="conteudo"
-      className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 py-10"
-    >
-      <div className="w-full max-w-md space-y-6">
-        <header className="flex flex-col items-center gap-3 text-center">
-          <span className="rounded-xl bg-marinho-900 p-3 text-white shadow-sm">
-            <KeyRound className="size-8" aria-hidden="true" />
-          </span>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-marinho-900">
-              {obrigatoria ? 'Crie a sua senha' : 'Alterar senha'}
-            </h1>
-            <p className="text-sm text-slate-600">{usuario.email}</p>
-          </div>
-        </header>
+    <TelaAutenticacao largura="md">
+      <header className="flex flex-col items-center gap-3 text-center">
+        <span className="rounded-xl bg-marinho-900 p-3 text-white shadow-sm">
+          <KeyRound className="size-8" aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-marinho-900">
+            {obrigatoria ? 'Crie a sua senha' : 'Alterar senha'}
+          </h1>
+          <p className="text-sm text-slate-600">{usuario.email}</p>
+        </div>
+      </header>
 
-        {obrigatoria && (
-          <Alerta tom="aviso">
-            <p>
-              Você entrou com uma <strong>senha provisória</strong>. Para proteger a sua conta, crie uma senha
-              pessoal antes de continuar.
-            </p>
+      {obrigatoria && (
+        <Alerta tom="aviso">
+          <p>
+            Você entrou com uma <strong>senha provisória</strong>. Para proteger a sua conta, crie uma senha
+            pessoal antes de continuar.
+          </p>
+        </Alerta>
+      )}
+
+      <form
+        noValidate
+        onSubmit={handleSubmit(salvar)}
+        className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+        aria-describedby={erroGeral ? 'erro-senha' : undefined}
+      >
+        {erroGeral && (
+          <Alerta tom="erro" id="erro-senha">
+            {erroGeral}
           </Alerta>
         )}
+        {/* Campo oculto: ajuda gerenciadores de senha a associar a nova senha à conta. */}
+        <input type="hidden" name="username" autoComplete="username" value={usuario.email} readOnly />
+        <Input
+          rotulo={obrigatoria ? 'Senha provisória (atual)' : 'Senha atual'}
+          type={tipo}
+          autoComplete="current-password"
+          autoFocus
+          erro={errors.senhaAtual?.message}
+          acessorio={botaoMostrar}
+          {...register('senhaAtual')}
+        />
+        <Input
+          rotulo="Nova senha"
+          type={tipo}
+          autoComplete="new-password"
+          dica="Mínimo de 10 caracteres, com letras e números."
+          erro={errors.novaSenha?.message}
+          {...register('novaSenha')}
+        />
+        <Input
+          rotulo="Repita a nova senha"
+          type={tipo}
+          autoComplete="new-password"
+          erro={errors.confirmacao?.message}
+          {...register('confirmacao')}
+        />
+        <Button type="submit" carregando={isSubmitting} className="w-full">
+          Salvar nova senha
+        </Button>
+      </form>
 
-        <form
-          noValidate
-          onSubmit={handleSubmit(salvar)}
-          className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
-          aria-describedby={erroGeral ? 'erro-senha' : undefined}
-        >
-          {erroGeral && (
-            <Alerta tom="erro" id="erro-senha">
-              {erroGeral}
-            </Alerta>
-          )}
-          {/* Campo oculto: ajuda gerenciadores de senha a associar a nova senha à conta. */}
-          <input type="hidden" name="username" autoComplete="username" value={usuario.email} readOnly />
-          <Input
-            rotulo={obrigatoria ? 'Senha provisória (atual)' : 'Senha atual'}
-            type={tipo}
-            autoComplete="current-password"
-            autoFocus
-            erro={errors.senhaAtual?.message}
-            acessorio={botaoMostrar}
-            {...register('senhaAtual')}
-          />
-          <Input
-            rotulo="Nova senha"
-            type={tipo}
-            autoComplete="new-password"
-            dica="Mínimo de 10 caracteres, com letras e números."
-            erro={errors.novaSenha?.message}
-            {...register('novaSenha')}
-          />
-          <Input
-            rotulo="Repita a nova senha"
-            type={tipo}
-            autoComplete="new-password"
-            erro={errors.confirmacao?.message}
-            {...register('confirmacao')}
-          />
-          <Button type="submit" carregando={isSubmitting} className="w-full">
-            Salvar nova senha
+      <div className="flex justify-center">
+        {obrigatoria ? (
+          <Button variante="ghost" onClick={aoSair} carregando={saindo}>
+            {!saindo && <LogOut className="size-4" aria-hidden="true" />}
+            Sair sem trocar
           </Button>
-        </form>
-
-        <div className="flex justify-center">
-          {obrigatoria ? (
-            <Button variante="ghost" onClick={aoSair} carregando={saindo}>
-              {!saindo && <LogOut className="size-4" aria-hidden="true" />}
-              Sair sem trocar
-            </Button>
-          ) : (
-            <Link
-              to={inicio}
-              className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 underline-offset-4 hover:underline"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" /> Voltar
-            </Link>
-          )}
-        </div>
+        ) : (
+          <Link
+            to={inicio}
+            className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 underline-offset-4 hover:underline"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" /> Voltar
+          </Link>
+        )}
       </div>
-    </main>
+    </TelaAutenticacao>
   );
 }

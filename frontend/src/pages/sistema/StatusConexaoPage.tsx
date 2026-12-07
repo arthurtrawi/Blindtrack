@@ -3,7 +3,8 @@
  * configuração (VITE_API_URL, CORS, api.ts) funciona. Será substituída pelo login na Fase 3,
  * permanecendo acessível em /status.
  */
-import { CheckCircle2, Database, ServerCrash, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, Database, ServerCrash, XCircle } from 'lucide-react';
+import { SimboloLogo } from '@/components/marca/Logo';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { Carregando, ErroCarregamento } from '@/components/ui/EstadoCarregamento';
@@ -18,9 +19,7 @@ export function StatusConexaoPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 p-4">
       <header className="flex items-center gap-3">
-        <span className="rounded-lg bg-marinho-900 p-2 text-white">
-          <ShieldCheck className="size-7" aria-hidden="true" />
-        </span>
+        <SimboloLogo className="size-11" />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-marinho-900">BlindTrack</h1>
           <p className="text-sm text-slate-600">Diagnóstico da conexão com a API</p>

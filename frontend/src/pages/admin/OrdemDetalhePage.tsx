@@ -10,6 +10,7 @@ import {
   Pencil,
   PauseCircle,
   PlayCircle,
+  Printer,
   XCircle,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -69,7 +70,7 @@ export function OrdemDetalhePage() {
   const voltar = (
     <Link
       to="/painel/ordens"
-      className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline"
+      className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline print:hidden"
     >
       <ArrowLeft className="size-4" aria-hidden="true" /> Ordens de serviço
     </Link>
@@ -207,6 +208,10 @@ function DetalheOrdem({ ordem, voltar, versao, aoAlterar }: DetalheOrdemProps) {
                 <span className="hidden sm:inline">Replanejar entrega</span>
               </Button>
             )}
+            {/* Imprime a OS como está na tela (a aba aberta); menus e botões não saem no papel. */}
+            <Button variante="ghost" onClick={() => window.print()}>
+              <Printer className="size-4" aria-hidden="true" /> Imprimir
+            </Button>
             {maisAcoes.length > 0 && (
               <MenuSuspenso
                 rotulo="Mais ações"

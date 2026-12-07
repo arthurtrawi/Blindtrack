@@ -3,6 +3,10 @@
  * Contrastes calculados na Fase 1 (docs/fase-1-planejamento.md §2), todos ≥ WCAG AA.
  */
 @import 'tailwindcss';
+@import './tema-escuro.css';
+
+/* "dark:" para os raros ajustes que o remapeamento de cores não resolve. */
+@custom-variant dark (&:where(.escuro, .escuro *));
 
 @theme {
   /* Fonte do sistema: sem requisição a terceiros, carregamento instantâneo. */
@@ -18,6 +22,18 @@
   --color-marinho-800: #132c50;
   --color-marinho-900: #0b1f3a;
   --color-marinho-950: #06132a;
+
+  /*
+   * Faixas da marca (barra lateral, cabeçalho do portal, painel do login): iguais nos dois
+   * temas, por isso não usam a escala marinho (que o tema escuro remapeia).
+   */
+  --color-marca: #0b1f3a;
+  --color-marca-realce: #132c50;
+  --color-sobre-marca: #ffffff;
+  /* Texto secundário sobre a marca: 11,9:1. */
+  --color-sobre-marca-suave: oklch(86.9% 0.022 252.894);
+  /* Detalhe azul do logotipo (destaque). */
+  --color-logo-destaque: #3b82f6;
 }
 
 @layer base {
@@ -45,6 +61,35 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/*
+ * Impressão (D5): só o conteúdo, em fundo branco, sem menus nem botões. Elementos com a
+ * classe "print:hidden" somem; "hidden print:block" aparecem só no papel.
+ */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    font-size: 12px;
+  }
+  /* Cartões: sem sombra e sem quebrar no meio da página quando possível. */
+  section,
+  .rounded-lg {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  a[href]::after {
+    content: none;
+  }
+  /* Papel não tem botões: ações, menus "⋯", abas e alternâncias somem. */
+  button,
+  [role='tablist'] {
+    display: none !important;
   }
 }
 

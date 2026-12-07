@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Menu,
   Settings2,
-  ShieldCheck,
   UserCog,
   Users,
   X,
@@ -19,6 +18,8 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LimiteDeErro } from '@/components/erros/LimiteDeErro';
 import { Carregando } from '@/components/ui/EstadoCarregamento';
 import { MenuUsuario } from '@/components/layout/MenuUsuario';
+import { CabecalhoImpressao } from '@/components/marca/CabecalhoImpressao';
+import { Logo } from '@/components/marca/Logo';
 import { useAuth } from '@/hooks/useAuth';
 import type { PerfilUsuario } from '@/types/usuario';
 import { PERFIS_MENU } from '@/utils/permissoes';
@@ -63,7 +64,9 @@ function Navegacao({ perfil, aoNavegar }: { perfil: PerfilUsuario; aoNavegar?: (
               onClick={aoNavegar}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
-                  isActive ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  isActive
+                    ? 'bg-sobre-marca/15 text-sobre-marca'
+                    : 'text-sobre-marca-suave hover:bg-sobre-marca/10 hover:text-sobre-marca'
                 }`
               }
             >
@@ -79,12 +82,8 @@ function Navegacao({ perfil, aoNavegar }: { perfil: PerfilUsuario; aoNavegar?: (
 
 function Marca() {
   return (
-    <div className="flex items-center gap-2 px-3 text-white">
-      <ShieldCheck className="size-7" aria-hidden="true" />
-      <div className="leading-tight">
-        <p className="font-semibold">BlindTrack</p>
-        <p className="text-xs text-slate-300">Painel administrativo</p>
-      </div>
+    <div className="px-3">
+      <Logo variante="sobreMarca" subtitulo="Painel administrativo" />
     </div>
   );
 }
@@ -124,16 +123,16 @@ export function AdminLayout() {
   if (!usuario) return null;
 
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="min-h-dvh lg:pl-64 print:pl-0">
       <a
         href="#conteudo"
-        className="sr-only-focusable absolute top-2 left-2 z-50 rounded-md bg-white px-3 py-2 text-sm font-medium text-blue-800 shadow"
+        className="sr-only-focusable print:hidden absolute top-2 left-2 z-50 rounded-md bg-white px-3 py-2 text-sm font-medium text-blue-800 shadow"
       >
         Pular para o conteúdo
       </a>
 
       {/* Sidebar fixa (desktop) */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-marinho-900 py-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 print:hidden flex-col bg-marca py-5 lg:flex">
         <div className="space-y-6 px-3">
           <Marca />
           <Navegacao perfil={usuario.perfil} />
@@ -144,7 +143,7 @@ export function AdminLayout() {
       {gavetaAberta && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div
-            className="absolute inset-0 bg-slate-900/50"
+            className="absolute inset-0 bg-black/50"
             aria-hidden="true"
             onClick={() => setGavetaAberta(false)}
           />
@@ -153,7 +152,7 @@ export function AdminLayout() {
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="relative flex h-full w-72 max-w-[85%] flex-col bg-marinho-900 py-5"
+            className="relative flex h-full w-72 max-w-[85%] flex-col bg-marca py-5"
           >
             <div className="space-y-6 px-3">
               <div className="flex items-center justify-between">
@@ -162,7 +161,7 @@ export function AdminLayout() {
                   type="button"
                   onClick={() => setGavetaAberta(false)}
                   aria-label="Fechar menu"
-                  className="rounded p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+                  className="rounded p-2 text-sobre-marca-suave hover:bg-sobre-marca/10 hover:text-sobre-marca"
                 >
                   <X className="size-5" aria-hidden="true" />
                 </button>
@@ -173,7 +172,7 @@ export function AdminLayout() {
         </div>
       )}
 
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-30 flex print:hidden items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
         <button
           ref={botaoMenu}
           type="button"
@@ -184,7 +183,10 @@ export function AdminLayout() {
         >
           <Menu className="size-5" aria-hidden="true" />
         </button>
-        <span className="lg:hidden" />
+        {/* No celular a barra lateral fica escondida: a marca aparece no cabeçalho. */}
+        <span className="mr-auto lg:hidden">
+          <Logo className="size-7" />
+        </span>
         <div className="ml-auto">
           <MenuUsuario />
         </div>
@@ -195,8 +197,9 @@ export function AdminLayout() {
         id="conteudo"
         tabIndex={-1}
         key={local.pathname}
-        className="mx-auto max-w-7xl space-y-6 px-4 py-6 outline-none md:px-6"
+        className="mx-auto max-w-7xl space-y-6 px-4 py-6 outline-none md:px-6 print:max-w-none print:p-0"
       >
+        <CabecalhoImpressao />
         <LimiteDeErro chaveReinicio={local.pathname}>
           <Suspense fallback={<Carregando texto="Carregando a tela..." />}>
             <Outlet />

@@ -3,6 +3,7 @@
  * ocorrências, documentos e atualizações. SOMENTE LEITURA: não há nenhum controle de edição.
  * O isolamento entre clientes é garantido pelo backend (OS de outro cliente → 404).
  */
+import { Printer } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { DocumentosPortal } from '@/components/dashboard/DocumentosPortal';
 import { OcorrenciasPortal } from '@/components/dashboard/OcorrenciasPortal';
@@ -11,6 +12,7 @@ import { VeiculoSelector } from '@/components/dashboard/VeiculoSelector';
 import { PortalLayout } from '@/components/layout/PortalLayout';
 import { AtualizacoesPortal } from '@/components/timeline/AtualizacoesPortal';
 import { BlindagemTimeline } from '@/components/timeline/BlindagemTimeline';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ErroCarregamento, Vazio } from '@/components/ui/EstadoCarregamento';
 import { EsqueletoDetalhe, EsqueletoLista } from '@/components/ui/Esqueleto';
@@ -33,11 +35,21 @@ export function PortalDashboardPage() {
 
   return (
     <PortalLayout>
-      <section aria-labelledby="titulo-portal" className="space-y-1">
-        <h1 id="titulo-portal" className="text-2xl font-semibold tracking-tight text-marinho-900 md:text-3xl">
-          Olá, {usuario ? primeiroNome(usuario.nome) : ''}!
-        </h1>
-        <p className="text-slate-600">Acompanhe aqui a blindagem dos seus veículos.</p>
+      <section aria-labelledby="titulo-portal" className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1
+            id="titulo-portal"
+            className="text-2xl font-semibold tracking-tight text-marinho-900 md:text-3xl"
+          >
+            Olá, {usuario ? primeiroNome(usuario.nome) : ''}!
+          </h1>
+          <p className="text-slate-600">Acompanhe aqui a blindagem dos seus veículos.</p>
+        </div>
+        {lista.length > 0 && (
+          <Button variante="secondary" onClick={() => window.print()}>
+            <Printer className="size-4" aria-hidden="true" /> Imprimir acompanhamento
+          </Button>
+        )}
       </section>
 
       {ordens.estado.status === 'carregando' && !ordens.estado.dados && (

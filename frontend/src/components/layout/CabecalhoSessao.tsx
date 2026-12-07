@@ -1,20 +1,14 @@
 /**
- * Cabeçalho do portal do cliente e das telas de conta: marca e menu da conta.
+ * Cabeçalho do portal do cliente: marca e menu da conta. Some na impressão.
  */
-import { ShieldCheck } from 'lucide-react';
 import { MenuUsuario } from '@/components/layout/MenuUsuario';
+import { Logo } from '@/components/marca/Logo';
 
 export function CabecalhoSessao({ subtitulo }: { subtitulo: string }) {
   return (
-    <header className="bg-marinho-900 text-white">
+    <header className="bg-marca text-sobre-marca print:hidden">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="size-6" aria-hidden="true" />
-          <div className="leading-tight">
-            <p className="font-semibold">BlindTrack</p>
-            <p className="text-xs text-slate-300">{subtitulo}</p>
-          </div>
-        </div>
+        <Logo variante="sobreMarca" subtitulo={subtitulo} />
         <MenuUsuario variante="escura" />
       </div>
     </header>
