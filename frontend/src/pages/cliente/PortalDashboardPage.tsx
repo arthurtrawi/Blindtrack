@@ -3,15 +3,12 @@
  * ocorrências, documentos e atualizações. SOMENTE LEITURA: não há nenhum controle de edição.
  * O isolamento entre clientes é garantido pelo backend (OS de outro cliente → 404).
  */
-import { Eye, EyeOff } from 'lucide-react';
-import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DocumentosPortal } from '@/components/dashboard/DocumentosPortal';
 import { OcorrenciasPortal } from '@/components/dashboard/OcorrenciasPortal';
-import { ProgressoCard } from '@/components/dashboard/ProgressoCard';
+import { ResumoBlindagem } from '@/components/dashboard/ResumoBlindagem';
 import { VeiculoSelector } from '@/components/dashboard/VeiculoSelector';
 import { PortalLayout } from '@/components/layout/PortalLayout';
-import { AtrasoBadge, StatusOsBadge } from '@/components/status/StatusOsBadge';
 import { AtualizacoesPortal } from '@/components/timeline/AtualizacoesPortal';
 import { BlindagemTimeline } from '@/components/timeline/BlindagemTimeline';
 import { Card } from '@/components/ui/Card';
@@ -21,8 +18,7 @@ import { useApi } from '@/hooks/useApi';
 import { useAuth } from '@/hooks/useAuth';
 import { useTituloPagina } from '@/hooks/useTituloPagina';
 import { acompanhar, minhasOrdens } from '@/services/portal.service';
-import type { OrdemPortalDetalhe } from '@/types/portal';
-import { formatarData, formatarPlaca, mascararPlaca, primeiroNome } from '@/utils/formatacao';
+import { primeiroNome } from '@/utils/formatacao';
 
 /** O backend limita a página a 100; um cliente não costuma ter tantas OS. */
 const LIMITE_ORDENS = 100;
@@ -63,12 +59,15 @@ export function PortalDashboardPage() {
 
       {lista.length > 0 && (
         <>
-          <section aria-labelledby="titulo-veiculos" className="space-y-3">
-            <h2 id="titulo-veiculos" className="text-lg font-semibold text-slate-900">
-              {lista.length > 1 ? 'Seus veículos' : 'Seu veículo'}
-            </h2>
-            <VeiculoSelector ordens={lista} selecionadaId={selecionadaId} />
-          </section>
+          {/* Com um só veículo, a escolha não faz sentido: vai direto ao acompanhamento. */}
+          {lista.length > 1 && (
+            <section aria-labelledby="titulo-veiculos" className="space-y-3">
+              <h2 id="titulo-veiculos" className="text-lg font-semibold text-slate-900">
+                Seus veículos
+              </h2>
+              <VeiculoSelector ordens={lista} selecionadaId={selecionadaId} />
+            </section>
+          )}
 
           {selecionadaId && <DetalheOrdem key={selecionadaId} ordemId={selecionadaId} />}
         </>
@@ -99,8 +98,7 @@ function DetalheOrdem({ ordemId }: { ordemId: string }) {
   const ordem = estado.dados;
   return (
     <section aria-labelledby="titulo-ordem" className="space-y-6">
-      <CabecalhoOrdem ordem={ordem} />
-      <ProgressoCard ordem={ordem} />
+      <ResumoBlindagem ordem={ordem} />
       <Card titulo="Linha do tempo da blindagem">
         <BlindagemTimeline etapas={ordem.etapas} />
       </Card>
@@ -110,54 +108,5 @@ function DetalheOrdem({ ordemId }: { ordemId: string }) {
       </div>
       <AtualizacoesPortal itens={ordem.linhaDoTempo} />
     </section>
-  );
-}
-
-function CabecalhoOrdem({ ordem }: { ordem: OrdemPortalDetalhe }) {
-  const [placaVisivel, setPlacaVisivel] = useState(false);
-  const { veiculo } = ordem;
-
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-t border-slate-200 pt-6">
-      <div className="space-y-1">
-        <h2 id="titulo-ordem" className="text-xl font-semibold text-marinho-900">
-          {veiculo.marca} {veiculo.modelo}{' '}
-          <span className="font-normal text-slate-600">{veiculo.anoModelo}</span>
-        </h2>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
-          <span>{veiculo.cor}</span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Placa{' '}
-            <span className="font-mono text-slate-900">
-              {placaVisivel ? formatarPlaca(veiculo.placa) : mascararPlaca(veiculo.placa)}
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setPlacaVisivel((v) => !v)}
-            aria-pressed={placaVisivel}
-            aria-label={placaVisivel ? 'Ocultar placa' : 'Mostrar placa'}
-            className="rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-          >
-            {placaVisivel ? (
-              <EyeOff className="size-4" aria-hidden="true" />
-            ) : (
-              <Eye className="size-4" aria-hidden="true" />
-            )}
-          </button>
-          <span aria-hidden="true">·</span>
-          <span>
-            OS <span className="font-mono text-slate-900">{ordem.numero}</span>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>Entrada em {formatarData(ordem.dataEntrada)}</span>
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        <StatusOsBadge status={ordem.status} />
-        {ordem.atrasada && ordem.status !== 'ENTREGUE' && <AtrasoBadge />}
-      </div>
-    </div>
   );
 }

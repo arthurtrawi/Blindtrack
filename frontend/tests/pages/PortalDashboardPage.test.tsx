@@ -36,6 +36,24 @@ describe('Portal do cliente', () => {
     expect(screen.getByText('Desmontagem: Em andamento')).toBeInTheDocument();
   });
 
+  it('com um só veículo, não repete o carro num seletor e mostra o status uma vez', async () => {
+    instalarApiFalsa({
+      'GET /auth/me': sessaoCliente,
+      'GET /cliente/minhas-ordens': () => json(paginado([resumo()])),
+      'GET /cliente/ordens/os-1/acompanhar': () => json({ data: detalhe() }),
+    });
+    renderizarApp('/portal');
+
+    await screen.findByRole('heading', { name: /Toyota Corolla Cross/ });
+    expect(screen.queryByRole('navigation', { name: 'Seus veículos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Seus? veículos?$/ })).not.toBeInTheDocument();
+    // Status da OS uma vez só (o outro "Em andamento" é o da etapa, na linha do tempo).
+    const foraDaLinhaDoTempo = screen
+      .getAllByText('Em andamento')
+      .filter((el) => !el.closest('[aria-label="Etapas da blindagem"]'));
+    expect(foraDaLinhaDoTempo).toHaveLength(1);
+  });
+
   it('portal é somente leitura: nenhum campo de edição nem ação operacional', async () => {
     instalarApiFalsa({
       'GET /auth/me': sessaoCliente,

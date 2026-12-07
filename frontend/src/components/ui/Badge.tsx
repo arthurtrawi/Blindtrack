@@ -16,14 +16,19 @@ interface BadgeProps {
   /** Texto sempre presente: o status nunca é comunicado só pela cor. */
   texto: string;
   icone?: LucideIcon;
+  /** "grande": status em destaque (ex.: cabeçalho do veículo no portal). */
+  tamanho?: 'normal' | 'grande';
 }
 
-export function Badge({ tom, texto, icone: Icone }: BadgeProps) {
+export function Badge({ tom, texto, icone: Icone, tamanho = 'normal' }: BadgeProps) {
+  const grande = tamanho === 'grande';
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 whitespace-nowrap py-0.5 text-xs font-medium ring-1 ring-inset ${TONS[tom]}`}
+      className={`inline-flex items-center rounded-full font-medium whitespace-nowrap ring-1 ring-inset ${
+        grande ? 'gap-1.5 px-3 py-1 text-sm' : 'gap-1 px-2.5 py-0.5 text-xs'
+      } ${TONS[tom]}`}
     >
-      {Icone && <Icone className="size-3.5" aria-hidden="true" strokeWidth={2} />}
+      {Icone && <Icone className={grande ? 'size-4' : 'size-3.5'} aria-hidden="true" strokeWidth={2} />}
       {texto}
     </span>
   );
