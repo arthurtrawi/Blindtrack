@@ -100,7 +100,10 @@ export const OPERACOES: Operacao[] = [
     descricao:
       'Define o cookie de sessão HttpOnly `bt_sessao` (8 h) e devolve o JWT no corpo para uso como Bearer. ' +
       'Com o cabeçalho `X-Requested-With: BlindTrack` (front-end), o token NÃO vem no corpo, só no cookie. ' +
-      'Escritas autenticadas por cookie exigem esse cabeçalho (anti-CSRF). Tentativas falhas são limitadas por IP (429).',
+      'Escritas autenticadas por cookie exigem esse cabeçalho (anti-CSRF). Tentativas falhas são limitadas por IP (429). ' +
+      'Senhas erradas seguidas bloqueiam a conta por alguns minutos (LOGIN_BLOQUEIO_*); a resposta continua 401 ' +
+      'com a mesma mensagem, para não revelar quais e-mails existem. ' +
+      'Se `usuario.deveTrocarSenha` for true, as demais rotas respondem 403 SENHA_TROCA_OBRIGATORIA até a troca.',
     exemplo: { email: 'gestor@blindtrack.example', senha: 'sua-senha' },
     sucesso: { status: 200, retorno: 'objeto', descricao: 'Token e dados do usuário' },
     erros: [429],
@@ -120,6 +123,7 @@ export const OPERACOES: Operacao[] = [
     tag: 'Autenticação',
     perfis: [],
     resumo: 'Usuário autenticado',
+    descricao: 'Aceita usuário com senha provisória (`deveTrocarSenha: true`).',
     sucesso: { status: 200, retorno: 'objeto', descricao: 'Dados do usuário do token' },
   },
   {
@@ -129,6 +133,9 @@ export const OPERACOES: Operacao[] = [
     perfis: [],
     corpo: alterarSenhaSchema,
     resumo: 'Alterar a própria senha',
+    descricao:
+      'Libera a conta de senha provisória e revoga todos os tokens anteriores. Com `X-Requested-With: BlindTrack`, ' +
+      'o navegador recebe um cookie novo e continua logado; clientes Bearer fazem login de novo.',
     exemplo: { senhaAtual: 'senha-atual', novaSenha: 'NovaSenhaForte2026' },
     sucesso: { status: 204, retorno: 'vazio', descricao: 'Senha alterada' },
     erros: [422],
@@ -141,7 +148,8 @@ export const OPERACOES: Operacao[] = [
     perfis: ['ADMIN'],
     corpo: criarUsuarioSchema,
     resumo: 'Criar usuário interno ou de portal',
-    descricao: 'Perfil CLIENTE exige clienteId (um usuário por cliente).',
+    descricao:
+      'Perfil CLIENTE exige clienteId (um usuário por cliente). A senha é provisória: o usuário a troca no primeiro acesso.',
     exemplo: {
       nome: 'Carlos Técnico',
       email: 'carlos@empresa.example',
@@ -184,10 +192,21 @@ export const OPERACOES: Operacao[] = [
     perfis: ['ADMIN'],
     corpo: atualizarUsuarioSchema,
     resumo: 'Atualizar, desativar ou redefinir senha',
-    descricao: 'Não desativa a si mesmo nem quem tem etapas em curso ou ocorrências abertas.',
+    descricao:
+      'Não desativa a si mesmo nem quem tem etapas em curso ou ocorrências abertas. ' +
+      'Redefinir a senha de outro usuário a torna provisória e desbloqueia a conta.',
     exemplo: { ativo: false },
     sucesso: { status: 200, retorno: 'objeto', descricao: 'Usuário atualizado' },
     erros: [409, 422],
+  },
+  {
+    metodo: 'post',
+    caminho: '/usuarios/{id}/desbloquear',
+    tag: 'Usuários',
+    perfis: ['ADMIN'],
+    resumo: 'Desbloquear conta',
+    descricao: 'Libera o login de uma conta bloqueada por senhas erradas, sem esperar o prazo. Idempotente.',
+    sucesso: { status: 200, retorno: 'objeto', descricao: 'Usuário desbloqueado' },
   },
   // Clientes
   {

@@ -141,6 +141,8 @@ não sobe e mostra o motivo.
 | `BCRYPT_SALT_ROUNDS`              | não         | `12`                                                                      | Custo do hash das senhas (10 a 15)                            |
 | `LOGIN_RATE_LIMIT_MAX`            | não         | `10`                                                                      | Tentativas de login falhas permitidas por IP…                 |
 | `LOGIN_RATE_LIMIT_WINDOW_MINUTES` | não         | `15`                                                                      | …dentro desta janela (minutos)                                |
+| `LOGIN_BLOQUEIO_TENTATIVAS`       | não         | `5`                                                                       | Senhas erradas seguidas que bloqueiam a conta (3 a 20)        |
+| `LOGIN_BLOQUEIO_MINUTOS`          | não         | `15`                                                                      | Duração do bloqueio da conta (minutos)                        |
 | `UPLOAD_DIR`                      | não         | `./uploads`                                                               | Pasta dos documentos enviados (fora do Git)                   |
 | `UPLOAD_MAX_SIZE_MB`              | não         | `10`                                                                      | Tamanho máximo de cada arquivo                                |
 | `POSTGRES_USER` / `POSTGRES_DB`   | **sim**     | `blindtrack`                                                              | Usuário e banco criados pelo Docker                           |
@@ -234,15 +236,17 @@ cd frontend && npm test    # componentes e telas (Vitest + Testing Library + axe
 
 ## Solução de problemas
 
-| Sintoma                                     | Causa provável e solução                                                                             |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| API não sobe e lista variáveis inválidas    | `backend/.env` incompleto: compare com o `.env.example`.                                             |
-| `/health` responde `503` / `database: down` | Banco parado: `cd backend && docker compose up -d`. Confira a senha e a porta em `DATABASE_URL`.     |
-| `permission denied` ao usar o Docker        | Usuário fora do grupo `docker`: `sudo usermod -aG docker $USER` e faça login de novo.                |
-| Porta `5173` ou `3000` em uso               | Outro processo usa a porta. A `5173` é fixa porque é a origem autorizada no CORS.                    |
-| Erro de CORS no console do navegador        | A origem do front não está em `CORS_ORIGINS` (backend) ou `VITE_API_URL` aponta para o lugar errado. |
-| Login recusado com “muitas tentativas”      | Limite de tentativas falhas: espere a janela (padrão de 15 min) ou ajuste `LOGIN_RATE_LIMIT_*`.      |
-| Login como cliente não mostra nenhuma OS    | O seed rodou com `SEED_DADOS_EXEMPLO=false`: mude para `true` e rode `npm run db:seed` de novo.      |
+| Sintoma                                      | Causa provável e solução                                                                             |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| API não sobe e lista variáveis inválidas     | `backend/.env` incompleto: compare com o `.env.example`.                                             |
+| `/health` responde `503` / `database: down`  | Banco parado: `cd backend && docker compose up -d`. Confira a senha e a porta em `DATABASE_URL`.     |
+| `permission denied` ao usar o Docker         | Usuário fora do grupo `docker`: `sudo usermod -aG docker $USER` e faça login de novo.                |
+| Porta `5173` ou `3000` em uso                | Outro processo usa a porta. A `5173` é fixa porque é a origem autorizada no CORS.                    |
+| Erro de CORS no console do navegador         | A origem do front não está em `CORS_ORIGINS` (backend) ou `VITE_API_URL` aponta para o lugar errado. |
+| Login recusado com “muitas tentativas”       | Limite de tentativas falhas: espere a janela (padrão de 15 min) ou ajuste `LOGIN_RATE_LIMIT_*`.      |
+| Senha certa, mas “E-mail ou senha inválidos” | A conta foi bloqueada após senhas erradas: espere 15 min ou peça ao ADMIN “Desbloquear” em Usuários. |
+| Ao entrar, abre a tela “Crie a sua senha”    | A senha é provisória (conta nova ou redefinida pelo ADMIN): crie uma senha pessoal para continuar.   |
+| Login como cliente não mostra nenhuma OS     | O seed rodou com `SEED_DADOS_EXEMPLO=false`: mude para `true` e rode `npm run db:seed` de novo.      |
 
 ## Documentação detalhada
 

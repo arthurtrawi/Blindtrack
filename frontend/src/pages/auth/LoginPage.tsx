@@ -44,6 +44,7 @@ export function LoginPage() {
   const [parametros] = useSearchParams();
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erroGeral, setErroGeral] = useState<string | null>(null);
+  const [statusErro, setStatusErro] = useState<number | null>(null);
 
   const {
     register,
@@ -61,6 +62,7 @@ export function LoginPage() {
 
   async function aoEnviar(dados: DadosLogin) {
     setErroGeral(null);
+    setStatusErro(null);
     try {
       const usuarioLogado = await entrar(dados);
       const destino =
@@ -74,6 +76,7 @@ export function LoginPage() {
           if (campo === 'email' || campo === 'senha') setError(campo, { message: mensagem });
         }
       }
+      setStatusErro(erro instanceof ApiError ? erro.status : null);
       setErroGeral(mensagemDeErro(erro));
     }
   }
@@ -113,7 +116,15 @@ export function LoginPage() {
               className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
             >
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {erroGeral}
+              <div>
+                <p>{erroGeral}</p>
+                {/* A API não diz se a conta foi bloqueada (para não revelar quais e-mails existem). */}
+                {statusErro === 401 && (
+                  <p className="mt-1 text-xs text-red-700">
+                    Várias tentativas com a senha errada bloqueiam o acesso por alguns minutos.
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

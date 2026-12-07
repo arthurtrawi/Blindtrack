@@ -3,7 +3,8 @@
  *
  * 1. Modelo de etapas (sempre, idempotente via upsert por `codigo`).
  * 2. Usuários iniciais (sempre, idempotente via upsert por `email`; a senha de quem já
- *    existe NÃO é sobrescrita).
+ *    existe NÃO é sobrescrita). Usuários novos nascem com senha PROVISÓRIA: a senha do
+ *    seed é compartilhada entre todos, então cada um a troca no primeiro acesso.
  * 3. Dados de exemplo (somente fora de produção, com SEED_DADOS_EXEMPLO=true e banco sem OS).
  *
  * A senha vem de SEED_SENHA_INICIAL no .env: nenhuma senha fica versionada.
@@ -116,7 +117,7 @@ async function seedUsuarios(senhaHash: string): Promise<Map<string, string>> {
   for (const usuario of USUARIOS_INTERNOS) {
     const salvo = await prisma.usuario.upsert({
       where: { email: usuario.email },
-      create: { ...usuario, senhaHash },
+      create: { ...usuario, senhaHash, deveTrocarSenha: true },
       update: { nome: usuario.nome },
       select: { id: true },
     });
@@ -239,6 +240,7 @@ async function seedDadosExemplo(senhaHash: string, usuarios: Map<string, string>
         nome: clientePF.nome,
         email: 'cliente@blindtrack.example',
         senhaHash,
+        deveTrocarSenha: true,
         perfil: 'CLIENTE',
         clienteId: clientePF.id,
       },

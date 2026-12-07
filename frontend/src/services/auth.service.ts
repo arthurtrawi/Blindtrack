@@ -19,6 +19,10 @@ export async function logout(): Promise<void> {
   await api.post<undefined>('/auth/logout', undefined, { ignorar401: true });
 }
 
+/**
+ * Troca a própria senha. O backend revoga as outras sessões e devolve um cookie novo para
+ * esta (continua logado). Erro 422 SENHA_ATUAL_INCORRETA se a senha atual não conferir.
+ */
 export async function alterarSenha(senhaAtual: string, novaSenha: string): Promise<void> {
   await api.patch<undefined>('/auth/senha', { senhaAtual, novaSenha });
 }

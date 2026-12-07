@@ -1,5 +1,5 @@
 /**
- * Autenticação: login, emissão e verificação de JWT, troca de senha.
+ * Autenticação: login (com bloqueio por conta), emissão e verificação de JWT, troca de senha.
  */
 import bcrypt from 'bcrypt';
 import jwt, { type SignOptions } from 'jsonwebtoken';
@@ -8,7 +8,7 @@ import { prisma } from '../config/prisma.js';
 import type { ContextoRequisicao, UsuarioAutenticado } from '../types/auth.js';
 import { BusinessRuleError, UnauthorizedError } from '../utils/app-error.js';
 import type { AlterarSenhaInput, LoginInput } from '../validators/auth.schema.js';
-import { registrarAuditoria } from './auditoria.service.js';
+import { registrarAuditoria, type OrigemAnonima } from './auditoria.service.js';
 
 const JWT_ISSUER = 'blindtrack-api';
 const JWT_AUDIENCE = 'blindtrack';
@@ -21,6 +21,7 @@ const usuarioAutenticadoSelect = {
   email: true,
   perfil: true,
   clienteId: true,
+  deveTrocarSenha: true,
 } as const;
 
 export interface PayloadToken {
@@ -116,27 +117,87 @@ export async function carregarUsuarioAutenticado(
   return autenticado;
 }
 
-export async function login({ email, senha }: LoginInput): Promise<ResultadoLogin> {
+/**
+ * Conta uma senha errada. Ao atingir LOGIN_BLOQUEIO_TENTATIVAS, bloqueia o login da conta
+ * por LOGIN_BLOQUEIO_MINUTOS e zera o contador. Complementa o limite por IP: barra quem
+ * tenta adivinhar a senha de UMA conta a partir de vários endereços.
+ */
+async function registrarFalhaDeLogin(usuarioId: string, origem: OrigemAnonima): Promise<void> {
+  const { tentativasLoginFalhas } = await prisma.usuario.update({
+    where: { id: usuarioId },
+    data: { tentativasLoginFalhas: { increment: 1 } },
+    select: { tentativasLoginFalhas: true },
+  });
+  if (tentativasLoginFalhas < env.LOGIN_BLOQUEIO_TENTATIVAS) return;
+
+  const bloqueadoAte = new Date(Date.now() + env.LOGIN_BLOQUEIO_MINUTOS * 60_000);
+  await prisma.$transaction(async (tx) => {
+    // Condicional: com falhas simultâneas, só uma requisição efetiva (e audita) o bloqueio.
+    const { count } = await tx.usuario.updateMany({
+      where: { id: usuarioId, tentativasLoginFalhas: { gte: env.LOGIN_BLOQUEIO_TENTATIVAS } },
+      data: { bloqueadoAte, tentativasLoginFalhas: 0 },
+    });
+    if (count === 0) return;
+    await registrarAuditoria(tx, origem, {
+      entidade: 'Usuario',
+      entidadeId: usuarioId,
+      acao: 'ATUALIZAR',
+      depois: {
+        bloqueadoAte,
+        motivo: `${env.LOGIN_BLOQUEIO_TENTATIVAS} tentativas de login com senha incorreta`,
+      },
+    });
+  });
+}
+
+/**
+ * Login. Todas as recusas usam a MESMA mensagem e o mesmo status (e-mail inexistente, senha
+ * errada, usuário inativo ou conta bloqueada): a resposta nunca revela se o e-mail existe
+ * nem em que situação a conta está. A conta bloqueada recusa até a senha certa.
+ */
+export async function login(
+  { email, senha }: LoginInput,
+  origem: OrigemAnonima = {},
+): Promise<ResultadoLogin> {
   const usuario = await prisma.usuario.findUnique({
     where: { email },
-    select: { ...usuarioAutenticadoSelect, senhaHash: true, ativo: true },
+    select: {
+      ...usuarioAutenticadoSelect,
+      senhaHash: true,
+      ativo: true,
+      bloqueadoAte: true,
+    },
   });
 
   // Compara sempre, mesmo sem usuário, para manter o tempo de resposta constante.
   const senhaConfere = await bcrypt.compare(senha, usuario?.senhaHash ?? (await obterHashFicticio()));
 
-  if (!usuario || !senhaConfere || !usuario.ativo) {
-    // Mesma mensagem para todos os casos: não revela se o e-mail existe nem se está inativo.
+  if (!usuario || !usuario.ativo) {
+    throw new UnauthorizedError(MENSAGEM_CREDENCIAIS_INVALIDAS);
+  }
+  if (usuario.bloqueadoAte && usuario.bloqueadoAte > new Date()) {
+    // Não conta como nova falha: o bloqueio não se prolonga a cada tentativa.
+    throw new UnauthorizedError(MENSAGEM_CREDENCIAIS_INVALIDAS);
+  }
+  if (!senhaConfere) {
+    await registrarFalhaDeLogin(usuario.id, origem);
     throw new UnauthorizedError(MENSAGEM_CREDENCIAIS_INVALIDAS);
   }
 
-  await prisma.usuario.update({ where: { id: usuario.id }, data: { ultimoLoginEm: new Date() } });
+  await prisma.usuario.update({
+    where: { id: usuario.id },
+    data: { ultimoLoginEm: new Date(), tentativasLoginFalhas: 0, bloqueadoAte: null },
+  });
 
-  const { senhaHash: _senhaHash, ativo: _ativo, ...dadosUsuario } = usuario;
+  const { senhaHash: _senhaHash, ativo: _ativo, bloqueadoAte: _bloqueadoAte, ...dadosUsuario } = usuario;
   const { token, expiraEm } = gerarToken(dadosUsuario);
   return { token, tipo: 'Bearer', expiraEm: expiraEm.toISOString(), usuario: dadosUsuario };
 }
 
+/**
+ * Troca a própria senha e libera a conta de senha provisória. Revoga todos os tokens
+ * emitidos antes (inclusive o atual); quem chama emite um novo para manter esta sessão.
+ */
 export async function alterarPropriaSenha(ctx: ContextoRequisicao, dados: AlterarSenhaInput): Promise<void> {
   const usuario = await prisma.usuario.findUniqueOrThrow({
     where: { id: ctx.usuario.id },
@@ -151,13 +212,16 @@ export async function alterarPropriaSenha(ctx: ContextoRequisicao, dados: Altera
   await prisma.$transaction(async (tx) => {
     await tx.usuario.update({
       where: { id: ctx.usuario.id },
-      data: { senhaHash: novoHash, senhaAlteradaEm: new Date() },
+      data: { senhaHash: novoHash, senhaAlteradaEm: new Date(), deveTrocarSenha: false },
     });
     await registrarAuditoria(tx, ctx, {
       entidade: 'Usuario',
       entidadeId: ctx.usuario.id,
       acao: 'ATUALIZAR',
-      depois: { senhaAlterada: true },
+      depois: {
+        senhaAlterada: true,
+        ...(ctx.usuario.deveTrocarSenha && { senhaProvisoriaSubstituida: true }),
+      },
     });
   });
 }

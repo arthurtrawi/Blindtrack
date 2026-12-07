@@ -124,12 +124,18 @@ describe.runIf(temBanco)('Sessão por cookie HttpOnly', () => {
     await request(app).post('/api/v1/auth/logout').expect(204);
   });
 
-  it('trocar a senha apaga o cookie da sessão atual', async () => {
+  it('trocar a senha pelo app mantém esta sessão (cookie novo) e derruba as demais', async () => {
     const navegador = request.agent(app);
-    await navegador
-      .post('/api/v1/auth/login')
-      .set(APP)
-      .send({ email: atendimento.email, senha: SENHA_TESTE });
+    const outroNavegador = request.agent(app);
+    for (const agente of [navegador, outroNavegador]) {
+      await agente
+        .post('/api/v1/auth/login')
+        .set(APP)
+        .send({ email: atendimento.email, senha: SENHA_TESTE })
+        .expect(200);
+    }
+    // "iat" tem precisão de segundos: a troca precisa acontecer depois do login.
+    await new Promise((r) => setTimeout(r, 1100));
 
     const troca = await navegador
       .patch('/api/v1/auth/senha')
@@ -137,6 +143,23 @@ describe.runIf(temBanco)('Sessão por cookie HttpOnly', () => {
       .send({ senhaAtual: SENHA_TESTE, novaSenha: 'NovaSenhaForte456' })
       .expect(204);
 
+    const cookie = cookieDeSessao(troca);
+    expect(cookie).toMatch(/^bt_sessao=ey/);
+    expect(cookie).not.toMatch(/Expires=Thu, 01 Jan 1970/);
+    await navegador.get('/api/v1/auth/me').expect(200);
+    await outroNavegador.get('/api/v1/auth/me').expect(401);
+  });
+
+  it('trocar a senha via Bearer (sem o cabeçalho do app) não emite cookie novo', async () => {
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: atendimento.email, senha: SENHA_TESTE })
+      .expect(200);
+    const troca = await request(app)
+      .patch('/api/v1/auth/senha')
+      .set('Authorization', `Bearer ${login.body.data.token}`)
+      .send({ senhaAtual: SENHA_TESTE, novaSenha: 'NovaSenhaForte456' })
+      .expect(204);
     expect(cookieDeSessao(troca)).toMatch(/Expires=Thu, 01 Jan 1970/);
   });
 

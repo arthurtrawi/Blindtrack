@@ -154,7 +154,7 @@
       "post": {
         "tags": ["Autenticação"],
         "summary": "Login com e-mail e senha",
-        "description": "Define o cookie de sessão HttpOnly `bt_sessao` (8 h) e devolve o JWT no corpo para uso como Bearer. Com o cabeçalho `X-Requested-With: BlindTrack` (front-end), o token NÃO vem no corpo, só no cookie. Escritas autenticadas por cookie exigem esse cabeçalho (anti-CSRF). Tentativas falhas são limitadas por IP (429).\n\n**Perfis:** Público",
+        "description": "Define o cookie de sessão HttpOnly `bt_sessao` (8 h) e devolve o JWT no corpo para uso como Bearer. Com o cabeçalho `X-Requested-With: BlindTrack` (front-end), o token NÃO vem no corpo, só no cookie. Escritas autenticadas por cookie exigem esse cabeçalho (anti-CSRF). Tentativas falhas são limitadas por IP (429). Senhas erradas seguidas bloqueiam a conta por alguns minutos (LOGIN_BLOQUEIO_*); a resposta continua 401 com a mesma mensagem, para não revelar quais e-mails existem. Se `usuario.deveTrocarSenha` for true, as demais rotas respondem 403 SENHA_TROCA_OBRIGATORIA até a troca.\n\n**Perfis:** Público",
         "operationId": "postAuthLogin",
         "security": [],
         "requestBody": {
@@ -241,7 +241,7 @@
       "get": {
         "tags": ["Autenticação"],
         "summary": "Usuário autenticado",
-        "description": "**Perfis:** Qualquer usuário autenticado",
+        "description": "Aceita usuário com senha provisória (`deveTrocarSenha: true`).\n\n**Perfis:** Qualquer usuário autenticado",
         "operationId": "getAuthMe",
         "responses": {
           "200": {
@@ -286,7 +286,7 @@
       "patch": {
         "tags": ["Autenticação"],
         "summary": "Alterar a própria senha",
-        "description": "**Perfis:** Qualquer usuário autenticado",
+        "description": "Libera a conta de senha provisória e revoga todos os tokens anteriores. Com `X-Requested-With: BlindTrack`, o navegador recebe um cookie novo e continua logado; clientes Bearer fazem login de novo.\n\n**Perfis:** Qualquer usuário autenticado",
         "operationId": "patchAuthSenha",
         "requestBody": {
           "required": true,
@@ -366,7 +366,7 @@
       "post": {
         "tags": ["Usuários"],
         "summary": "Criar usuário interno ou de portal",
-        "description": "Perfil CLIENTE exige clienteId (um usuário por cliente).\n\n**Perfis:** ADMIN",
+        "description": "Perfil CLIENTE exige clienteId (um usuário por cliente). A senha é provisória: o usuário a troca no primeiro acesso.\n\n**Perfis:** ADMIN",
         "operationId": "postUsuarios",
         "requestBody": {
           "required": true,
@@ -695,7 +695,7 @@
       "patch": {
         "tags": ["Usuários"],
         "summary": "Atualizar, desativar ou redefinir senha",
-        "description": "Não desativa a si mesmo nem quem tem etapas em curso ou ocorrências abertas.\n\n**Perfis:** ADMIN",
+        "description": "Não desativa a si mesmo nem quem tem etapas em curso ou ocorrências abertas. Redefinir a senha de outro usuário a torna provisória e desbloqueia a conta.\n\n**Perfis:** ADMIN",
         "operationId": "patchUsuariosId",
         "parameters": [
           {
@@ -812,6 +812,82 @@
           },
           "422": {
             "description": "Regra de negócio violada (o código da regra vem em error.code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usuarios/{id}/desbloquear": {
+      "post": {
+        "tags": ["Usuários"],
+        "summary": "Desbloquear conta",
+        "description": "Libera o login de uma conta bloqueada por senhas erradas, sem esperar o prazo. Idempotente.\n\n**Perfis:** ADMIN",
+        "operationId": "postUsuariosIdDesbloquear",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário desbloqueado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
             "content": {
               "application/json": {
                 "schema": {

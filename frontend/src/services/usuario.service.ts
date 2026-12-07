@@ -20,6 +20,11 @@ export function atualizar(id: string, alteracoes: AlteracoesUsuario): Promise<Us
   return dados(api.patch<RespostaDados<Usuario>>(`/usuarios/${encodeURIComponent(id)}`, alteracoes));
 }
 
+/** Libera uma conta bloqueada por senhas erradas (ADMIN). */
+export function desbloquear(id: string): Promise<Usuario> {
+  return dados(api.post<RespostaDados<Usuario>>(`/usuarios/${encodeURIComponent(id)}/desbloquear`));
+}
+
 /** TECNICO e GESTOR ativos, para atribuir responsáveis (ADMIN e GESTOR). */
 export function responsaveis(signal?: AbortSignal): Promise<Responsavel[]> {
   return dados(api.get<RespostaDados<Responsavel[]>>('/usuarios/responsaveis', { signal }));

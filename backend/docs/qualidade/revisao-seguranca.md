@@ -42,12 +42,12 @@ e os requisitos RNF03–RNF10.
 
 ## 4. Riscos aceitos e recomendações
 
-| Item                                  | Decisão                                                                                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `minimatch` (moderada) no `nodemon`   | **Resolvido (2026-11-30).** O `nodemon` foi removido; a recarga em desenvolvimento usa o `node --watch` nativo. `npm audit`: 0 vulnerabilidades. |
-| Rate limit em memória e só no login   | Aceito para o escopo acadêmico. Em produção com várias instâncias: store compartilhado (Redis) e limite também por conta.                        |
-| Sem bloqueio de conta após falhas     | O rate limit por IP mitiga. Recomendação: bloqueio temporário por conta.                                                                         |
-| Upload em memória (10 MB)             | Muitos uploads simultâneos consomem RAM. Recomendação: proxy reverso com limite de conexões, ou upload em streaming para storage externo.        |
-| Sem refresh token (ADR-11)            | A validade de 8 h e a revogação na troca de senha (S2) reduzem o risco.                                                                          |
-| HTTPS                                 | Responsabilidade do proxy reverso em produção. `trust proxy` já está configurado para `NODE_ENV=production`.                                     |
-| Anonimização LGPD a pedido do titular | Evolução futura. Hoje a inativação é lógica, e o histórico das OS é preservado por obrigação de guarda.                                          |
+| Item                                  | Decisão                                                                                                                                                                                                                                |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimatch` (moderada) no `nodemon`   | **Resolvido (2026-11-30).** O `nodemon` foi removido; a recarga em desenvolvimento usa o `node --watch` nativo. `npm audit`: 0 vulnerabilidades.                                                                                       |
+| Rate limit em memória e só no login   | Aceito para o escopo acadêmico. Em produção com várias instâncias: store compartilhado (Redis) e limite também por conta.                                                                                                              |
+| ~~Sem bloqueio de conta após falhas~~ | **Resolvido (etapa A):** bloqueio temporário por conta (`LOGIN_BLOQUEIO_*`), mesma resposta 401 genérica, auditoria e desbloqueio pelo ADMIN. Senhas criadas/redefinidas pelo ADMIN são provisórias e exigem troca no primeiro acesso. |
+| Upload em memória (10 MB)             | Muitos uploads simultâneos consomem RAM. Recomendação: proxy reverso com limite de conexões, ou upload em streaming para storage externo.                                                                                              |
+| Sem refresh token (ADR-11)            | A validade de 8 h e a revogação na troca de senha (S2) reduzem o risco.                                                                                                                                                                |
+| HTTPS                                 | Responsabilidade do proxy reverso em produção. `trust proxy` já está configurado para `NODE_ENV=production`.                                                                                                                           |
+| Anonimização LGPD a pedido do titular | Evolução futura. Hoje a inativação é lógica, e o histórico das OS é preservado por obrigação de guarda.                                                                                                                                |

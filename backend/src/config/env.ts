@@ -28,6 +28,9 @@ const envSchema = z.object({
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   LOGIN_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  // Bloqueio por conta: N senhas erradas seguidas bloqueiam o login daquele e-mail por M minutos.
+  LOGIN_BLOQUEIO_TENTATIVAS: z.coerce.number().int().min(3).max(20).default(5),
+  LOGIN_BLOQUEIO_MINUTOS: z.coerce.number().int().min(1).max(1440).default(15),
 
   UPLOAD_DIR: z.string().min(1).default('./uploads'),
   UPLOAD_MAX_SIZE_MB: z.coerce.number().positive().max(50).default(10),

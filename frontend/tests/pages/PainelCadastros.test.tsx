@@ -273,6 +273,7 @@ describe('Usuários e configurações', () => {
       ...usuarioDe('ADMIN'),
       ativo: true,
       ultimoLoginEm: null,
+      bloqueadoAte: null,
       createdAt: '2026-11-01T12:00:00.000Z',
       updatedAt: '2026-11-01T12:00:00.000Z',
     };

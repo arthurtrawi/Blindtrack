@@ -6,7 +6,9 @@ export default defineConfig({
     globalSetup: ['tests/setup/global-setup.ts'],
     include: ['tests/**/*.test.ts'],
     // NODE_ENV=test faz o env.ts apontar para TEST_DATABASE_URL (nunca para o banco de desenvolvimento).
-    env: { NODE_ENV: 'test', UPLOAD_DIR: './uploads-test' },
+    // O limite de login por IP é alto aqui: os testes de integração fazem muitas tentativas
+    // falhas do mesmo endereço (bloqueio por conta). O limite por IP tem teste unitário próprio.
+    env: { NODE_ENV: 'test', UPLOAD_DIR: './uploads-test', LOGIN_RATE_LIMIT_MAX: '1000' },
     // Testes de integração compartilham o mesmo banco; arquivos rodam em sequência.
     fileParallelism: false,
     // Testes de integração usam PostgreSQL real e bcrypt. Em VMs com pouca CPU/RAM, os

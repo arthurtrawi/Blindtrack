@@ -23,6 +23,7 @@ import '@/pages/admin/OrdemDetalhePage';
 import '@/pages/admin/OrdensPage';
 import '@/pages/admin/UsuariosPage';
 import '@/pages/admin/VeiculosPage';
+import '@/pages/auth/AlterarSenhaPage';
 import '@/pages/cliente/PortalDashboardPage';
 import '@/pages/sistema/StatusConexaoPage';
 
@@ -74,6 +75,7 @@ export function usuarioDe(perfil: PerfilUsuario, nome = 'Maria Souza'): UsuarioA
     email: `${perfil.toLowerCase()}@exemplo.example`,
     perfil,
     clienteId: perfil === 'CLIENTE' ? 'cliente-1' : null,
+    deveTrocarSenha: false,
   };
 }
 

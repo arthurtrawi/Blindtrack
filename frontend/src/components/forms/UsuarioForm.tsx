@@ -3,7 +3,8 @@
  * - perfil CLIENTE exige o cliente vinculado (um usuário de portal por cliente);
  * - na edição, interno ↔ CLIENTE não converte (crie outro usuário);
  * - o ADMIN não desativa nem muda o perfil de si mesmo;
- * - senha forte; redefinir a senha encerra as sessões do usuário (revogação no backend).
+ * - senha forte e PROVISÓRIA: o usuário a troca no primeiro acesso. Redefinir a senha de
+ *   outro usuário encerra as sessões dele e desbloqueia a conta (backend).
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
@@ -172,9 +173,11 @@ export function UsuarioForm({ usuario, aoFechar, aoSalvar }: UsuarioFormProps) {
           autoComplete="new-password"
           erro={errors.senha?.message}
           dica={
-            edicao
-              ? 'Preencha só para redefinir. As sessões do usuário serão encerradas.'
-              : 'Mínimo de 10 caracteres, com letras e números.'
+            !edicao
+              ? 'Senha provisória (mín. 10 caracteres, letras e números): o usuário a troca no primeiro acesso.'
+              : proprio
+                ? 'Preencha só para trocar a sua senha. Suas outras sessões serão encerradas.'
+                : 'Preencha só para redefinir: a senha será provisória, as sessões do usuário serão encerradas e a conta, desbloqueada.'
           }
           {...register('senha')}
         />

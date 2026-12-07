@@ -30,7 +30,7 @@ export interface UsuarioTeste {
 
 export async function criarUsuario(
   perfil: PerfilUsuario,
-  opcoes: { ativo?: boolean; clienteId?: string } = {},
+  opcoes: { ativo?: boolean; clienteId?: string; deveTrocarSenha?: boolean } = {},
 ): Promise<UsuarioTeste> {
   const n = proximo();
   const usuario = await prisma.usuario.create({
@@ -41,6 +41,7 @@ export async function criarUsuario(
       perfil,
       ativo: opcoes.ativo ?? true,
       clienteId: opcoes.clienteId ?? null,
+      deveTrocarSenha: opcoes.deveTrocarSenha ?? false,
     },
   });
   const { token } = gerarToken(usuario);

@@ -110,6 +110,15 @@ describe('Acessibilidade automática (axe-core, WCAG 2.1 AA)', () => {
     await screen.findByRole('heading', { name: 'Página não encontrada' });
     expect(await violacoesWcag()).toEqual([]);
   });
+
+  it('troca obrigatória de senha sem violações', async () => {
+    instalarApiFalsa({
+      'GET /auth/me': () => json({ data: { ...usuarioDe('GESTOR'), deveTrocarSenha: true } }),
+    });
+    renderizarApp('/alterar-senha');
+    await screen.findByRole('heading', { name: 'Crie a sua senha' });
+    expect(await violacoesWcag()).toEqual([]);
+  });
 });
 
 describe('Navegação acessível', () => {

@@ -13,6 +13,8 @@ export interface ValorAuth {
   motivoSaida: MotivoSaida;
   entrar: (credenciais: CredenciaisLogin) => Promise<UsuarioAutenticado>;
   sair: () => Promise<void>;
+  /** Relê GET /auth/me (ex.: depois de trocar a senha, para liberar a senha provisória). */
+  recarregarSessao: () => Promise<void>;
 }
 
 export const AuthContexto = createContext<ValorAuth | null>(null);

@@ -25,14 +25,24 @@ export interface RegistroAuditoria {
   depois?: unknown;
 }
 
+/**
+ * Origem sem usuário autenticado (ex.: bloqueio automático após tentativas de login):
+ * a auditoria guarda de onde veio a requisição, mas `usuarioId` fica nulo.
+ */
+export interface OrigemAnonima {
+  usuario?: undefined;
+  requestId?: string;
+  ip?: string;
+}
+
 export async function registrarAuditoria(
   db: DbClient,
-  ctx: ContextoRequisicao | null,
+  ctx: ContextoRequisicao | OrigemAnonima | null,
   registro: RegistroAuditoria,
 ): Promise<void> {
   await db.auditoria.create({
     data: {
-      usuarioId: ctx?.usuario.id ?? null,
+      usuarioId: ctx?.usuario?.id ?? null,
       entidade: registro.entidade,
       entidadeId: registro.entidadeId,
       acao: registro.acao,

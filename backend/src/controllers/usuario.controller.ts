@@ -27,6 +27,12 @@ export async function atualizar(
   res.status(200).json({ data: usuario });
 }
 
+/** POST /usuarios/:id/desbloquear (ADMIN) */
+export async function desbloquear(req: Request<IdParam>, res: Response): Promise<void> {
+  const usuario = await usuarioService.desbloquearUsuario(req.params.id, contextoDe(req));
+  res.status(200).json({ data: usuario });
+}
+
 /** GET /usuarios/responsaveis (ADMIN, GESTOR) */
 export async function listarResponsaveis(_req: Request, res: Response): Promise<void> {
   res.status(200).json({ data: await usuarioService.listarResponsaveis() });

@@ -4,6 +4,7 @@
  */
 import {
   Car,
+  KeyRound,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -16,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LimiteDeErro } from '@/components/erros/LimiteDeErro';
 import { Carregando } from '@/components/ui/EstadoCarregamento';
 import { useAuth } from '@/hooks/useAuth';
@@ -207,9 +208,18 @@ export function AdminLayout() {
           <Menu className="size-5" aria-hidden="true" />
         </button>
         <span className="lg:hidden" />
-        <div className="ml-auto text-right text-sm leading-tight">
-          <p className="font-medium text-slate-900">{usuario.nome}</p>
-          <p className="text-xs text-slate-600">{ROTULO_PERFIL[usuario.perfil]}</p>
+        <div className="ml-auto flex items-center gap-3">
+          <div className="text-right text-sm leading-tight">
+            <p className="font-medium text-slate-900">{usuario.nome}</p>
+            <p className="text-xs text-slate-600">{ROTULO_PERFIL[usuario.perfil]}</p>
+          </div>
+          <Link
+            to="/alterar-senha"
+            className="inline-flex items-center gap-1.5 rounded-md p-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <KeyRound className="size-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Alterar senha</span>
+          </Link>
         </div>
       </header>
 

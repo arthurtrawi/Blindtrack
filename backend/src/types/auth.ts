@@ -10,6 +10,8 @@ export interface UsuarioAutenticado {
   perfil: PerfilUsuario;
   /** Preenchido somente para o perfil CLIENTE. */
   clienteId: string | null;
+  /** Senha provisória: até trocá-la, a API só aceita /auth/me e /auth/senha. */
+  deveTrocarSenha: boolean;
 }
 
 /**

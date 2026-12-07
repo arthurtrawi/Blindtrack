@@ -67,6 +67,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const valor = useMemo<ValorAuth>(() => ({ ...estado, entrar, sair }), [estado, entrar, sair]);
+  const recarregarSessao = useCallback(async () => {
+    const usuario = await authService.usuarioAtual();
+    setEstado({ status: 'autenticado', usuario, motivoSaida: null });
+  }, []);
+
+  const valor = useMemo<ValorAuth>(
+    () => ({ ...estado, entrar, sair, recarregarSessao }),
+    [estado, entrar, sair, recarregarSessao],
+  );
   return <AuthContexto.Provider value={valor}>{children}</AuthContexto.Provider>;
 }

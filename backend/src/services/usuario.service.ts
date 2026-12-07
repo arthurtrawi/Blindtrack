@@ -26,6 +26,8 @@ export const usuarioPublicoSelect = {
   ativo: true,
   clienteId: true,
   ultimoLoginEm: true,
+  deveTrocarSenha: true,
+  bloqueadoAte: true,
   createdAt: true,
   updatedAt: true,
 } as const satisfies Prisma.UsuarioSelect;
@@ -66,6 +68,8 @@ export async function criarUsuario(
         senhaHash,
         perfil: dados.perfil,
         clienteId: dados.clienteId ?? null,
+        // A senha foi definida pelo ADMIN: o usuário a troca no primeiro acesso.
+        deveTrocarSenha: true,
       },
       select: usuarioPublicoSelect,
     });
@@ -173,8 +177,15 @@ export async function atualizarUsuario(
         email: dados.email,
         perfil: dados.perfil,
         ativo: dados.ativo,
-        // Redefinição pelo ADMIN também derruba as sessões existentes do usuário.
-        ...(senhaHash && { senhaHash, senhaAlteradaEm: new Date() }),
+        // Redefinição pelo ADMIN: derruba as sessões existentes, desbloqueia a conta e torna a
+        // senha provisória (exceto quando o ADMIN redefine a própria: ele mesmo a escolheu).
+        ...(senhaHash && {
+          senhaHash,
+          senhaAlteradaEm: new Date(),
+          deveTrocarSenha: id !== ctx.usuario.id,
+          tentativasLoginFalhas: 0,
+          bloqueadoAte: null,
+        }),
       },
       select: usuarioPublicoSelect,
     });
@@ -187,6 +198,32 @@ export async function atualizarUsuario(
       acao: desativando ? 'INATIVAR' : reativando ? 'REATIVAR' : 'ATUALIZAR',
       antes,
       depois: { ...depois, ...(senhaHash && { senhaRedefinida: true }) },
+    });
+    return atualizado;
+  });
+}
+
+/**
+ * Libera uma conta bloqueada por tentativas de login (ADMIN), sem esperar o prazo do
+ * bloqueio. Idempotente: numa conta já liberada, só devolve o usuário.
+ */
+export async function desbloquearUsuario(id: string, ctx: ContextoRequisicao): Promise<UsuarioPublico> {
+  const atual = await obterUsuario(id);
+  if (!atual.bloqueadoAte || atual.bloqueadoAte <= new Date()) {
+    return atual;
+  }
+  return prisma.$transaction(async (tx) => {
+    const atualizado = await tx.usuario.update({
+      where: { id },
+      data: { bloqueadoAte: null, tentativasLoginFalhas: 0 },
+      select: usuarioPublicoSelect,
+    });
+    await registrarAuditoria(tx, ctx, {
+      entidade: 'Usuario',
+      entidadeId: id,
+      acao: 'ATUALIZAR',
+      antes: { bloqueadoAte: atual.bloqueadoAte },
+      depois: { bloqueadoAte: null, desbloqueadoManualmente: true },
     });
     return atualizado;
   });

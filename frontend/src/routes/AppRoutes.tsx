@@ -11,7 +11,7 @@ import { AcessoNegadoPage } from '@/pages/erros/AcessoNegadoPage';
 import { NaoEncontradoPage } from '@/pages/erros/NaoEncontradoPage';
 import { PERFIS_INTERNOS } from '@/types/usuario';
 import { rotaInicial } from '@/utils/permissoes';
-import { ProtectedRoute } from './ProtectedRoute';
+import { ProtectedRoute, ROTA_ALTERAR_SENHA } from './ProtectedRoute';
 import { RoleRoute } from './RoleRoute';
 
 /*
@@ -20,6 +20,9 @@ import { RoleRoute } from './RoleRoute';
  */
 const PortalDashboardPage = lazy(() =>
   import('@/pages/cliente/PortalDashboardPage').then((m) => ({ default: m.PortalDashboardPage })),
+);
+const AlterarSenhaPage = lazy(() =>
+  import('@/pages/auth/AlterarSenhaPage').then((m) => ({ default: m.AlterarSenhaPage })),
 );
 const StatusConexaoPage = lazy(() =>
   import('@/pages/sistema/StatusConexaoPage').then((m) => ({ default: m.StatusConexaoPage })),
@@ -63,6 +66,8 @@ export function AppRoutes() {
         <Route path="/status" element={<StatusConexaoPage />} />
 
         <Route element={<ProtectedRoute />}>
+          {/* Qualquer perfil autenticado; obrigatória enquanto a senha for provisória. */}
+          <Route path={ROTA_ALTERAR_SENHA} element={<AlterarSenhaPage />} />
           <Route element={<RoleRoute perfis={['CLIENTE']} />}>
             <Route path="/portal" element={<PortalDashboardPage />} />
             <Route path="/portal/ordens/:id" element={<PortalDashboardPage />} />

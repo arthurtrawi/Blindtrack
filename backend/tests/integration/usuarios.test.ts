@@ -49,12 +49,15 @@ describe.runIf(temBanco)('Usuários — /api/v1/usuarios', () => {
       ativo: true,
     });
     expect(resposta.body.data).not.toHaveProperty('senhaHash');
+    // Senha definida pelo ADMIN é provisória: o usuário a troca no primeiro acesso.
+    expect(resposta.body.data.deveTrocarSenha).toBe(true);
 
     const auditoria = await prisma.auditoria.findFirstOrThrow({
       where: { entidadeId: resposta.body.data.id },
     });
     expect(auditoria).toMatchObject({ acao: 'CRIAR', usuarioId: admin.id });
-    expect(JSON.stringify(auditoria.dadosNovos)).not.toMatch(/senha/i);
+    // Nem a senha, nem o hash (campo ou valor bcrypt "$2b$...") chegam à auditoria.
+    expect(JSON.stringify(auditoria.dadosNovos)).not.toMatch(/senhaHash|"senha"|\$2[aby]\$/);
   });
 
   it('rejeita e-mail duplicado com 409', async () => {

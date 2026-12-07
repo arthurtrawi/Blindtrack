@@ -7,6 +7,10 @@
  * Além de validar a assinatura, recarrega o usuário do banco a cada requisição.
  * Assim, desativar um usuário, mudar seu perfil ou trocar a senha vale IMEDIATAMENTE,
  * sem esperar o token de 8 h expirar. O custo é uma consulta por chave primária.
+ *
+ * Senha provisória: enquanto `deveTrocarSenha` for true, `authenticate` recusa a requisição
+ * com 403 SENHA_TROCA_OBRIGATORIA. Só `authenticatePermitindoSenhaProvisoria` (usado em
+ * GET /auth/me e PATCH /auth/senha) deixa passar. Rotas novas ficam protegidas por padrão.
  */
 import type { NextFunction, Request, Response } from 'express';
 import { carregarUsuarioAutenticado, verificarToken } from '../services/auth.service.js';
@@ -22,7 +26,7 @@ function extrairToken(req: Request): { token: string; viaCookie: boolean } | nul
   return cookie ? { token: cookie, viaCookie: true } : null;
 }
 
-export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
+async function autenticar(req: Request, permitirSenhaProvisoria: boolean): Promise<void> {
   const credencial = extrairToken(req);
   if (!credencial) {
     throw new UnauthorizedError('Token de acesso ausente');
@@ -39,6 +43,24 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     throw new UnauthorizedError('Usuário inexistente ou inativo');
   }
 
+  if (usuario.deveTrocarSenha && !permitirSenhaProvisoria) {
+    throw new AppError('Troque a senha provisória antes de continuar.', 403, 'SENHA_TROCA_OBRIGATORIA');
+  }
+
   req.user = usuario;
+}
+
+export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  await autenticar(req, false);
+  next();
+}
+
+/** Igual a `authenticate`, mas aceita usuário com senha provisória (só para /auth/me e /auth/senha). */
+export async function authenticatePermitindoSenhaProvisoria(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): Promise<void> {
+  await autenticar(req, true);
   next();
 }

@@ -11,6 +11,8 @@ export interface UsuarioAutenticado {
   email: string;
   perfil: PerfilUsuario;
   clienteId: string | null;
+  /** Senha provisória: o usuário precisa trocá-la antes de usar o sistema (a API recusa o resto). */
+  deveTrocarSenha: boolean;
 }
 
 /** POST /auth/login com X-Requested-With: o token fica só no cookie HttpOnly. */
@@ -34,6 +36,10 @@ export interface Usuario {
   ativo: boolean;
   clienteId: string | null;
   ultimoLoginEm: DataISO | null;
+  /** Ainda não trocou a senha provisória definida pelo ADMIN. */
+  deveTrocarSenha: boolean;
+  /** Login bloqueado por senhas erradas até este instante (null ou passado = liberado). */
+  bloqueadoAte: DataISO | null;
   createdAt: DataISO;
   updatedAt: DataISO;
 }

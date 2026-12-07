@@ -28,3 +28,4 @@ usuarioRoutes.patch(
   validate({ params: idParamSchema, body: atualizarUsuarioSchema }),
   usuarioController.atualizar,
 );
+usuarioRoutes.post('/:id/desbloquear', validate({ params: idParamSchema }), usuarioController.desbloquear);
