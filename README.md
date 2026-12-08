@@ -407,6 +407,7 @@ A restauração:
 - [frontend/docs/fase-1-planejamento.md](frontend/docs/fase-1-planejamento.md) — planejamento original de telas, rotas e acessibilidade (documento histórico).
 - [deploy/README.md](deploy/README.md) — instalação de produção com Docker, HTTPS, e-mail e backup.
 - [backend/DOCUMENTACAO_IA.md](backend/DOCUMENTACAO_IA.md) — como a IA foi usada no desenvolvimento.
+- [HISTORICO_DESENVOLVIMENTO.md](HISTORICO_DESENVOLVIMENTO.md) — registro cronológico de todas as interações com a IA (prompts, respostas e resultados).
 
 ---
 

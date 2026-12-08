@@ -2,3 +2,6 @@
 e2e/.saida/
 backups/
 **/package-lock.json
+
+# Registro literal das conversas com a IA: reformatar alteraria o texto original.
+HISTORICO_DESENVOLVIMENTO.md
