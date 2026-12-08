@@ -29,6 +29,7 @@ erDiagram
     etapas_processo |o--o{ alteracoes_previsao : "replaneja"
     ocorrencias |o--o{ alteracoes_previsao : "motiva"
     usuarios |o--o{ auditoria : "executa"
+    usuarios ||--o{ tokens_redefinicao_senha : "pede redefinição"
 
     clientes {
         uuid id PK
@@ -60,6 +61,19 @@ erDiagram
         boolean ativo
         uuid cliente_id FK,UK "só perfil CLIENTE"
         timestamptz senha_alterada_em "revoga tokens anteriores"
+        boolean deve_trocar_senha "senha provisória"
+        int tentativas_login_falhas "bloqueio por conta"
+        timestamptz bloqueado_ate "login recusado até"
+        timestamptz ultimo_login_em
+    }
+    tokens_redefinicao_senha {
+        uuid id PK
+        uuid usuario_id FK
+        char token_hash UK "SHA-256; o token não é guardado"
+        timestamptz expira_em
+        timestamptz usado_em "uso único"
+        varchar ip
+        timestamptz created_at
     }
     modelos_etapa {
         uuid id PK
@@ -183,6 +197,7 @@ _append-only_ (`historico_status`, `alteracoes_previsao`, `auditoria`) têm só 
 | OrdemServico → HistoricoStatus   | 1 : N            | Linha do tempo imutável. Pode referenciar a etapa, ocorrência ou documento que originou o evento.                                                |
 | OrdemServico → AlteracaoPrevisao | 1 : N            | Cada replanejamento (da OS ou de uma etapa) com valor anterior, novo valor e justificativa.                                                      |
 | Usuário → Auditoria              | 1 : N (opcional) | `usuario_id` nulo indica ação do sistema.                                                                                                        |
+| Usuário → TokenRedefinicaoSenha  | 1 : N            | Cada pedido de "esqueci a senha" gera um token. Só o hash SHA-256 é gravado; um pedido novo invalida os anteriores e o uso marca `usado_em`.     |
 
 ### Por que `ordens_servico.cliente_id` se o veículo já tem cliente?
 
@@ -193,18 +208,18 @@ pertence ao cliente (RN01).
 
 ## 3. Decisões de modelagem
 
-| Decisão                                  | Justificativa                                                                                                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UUID v7 como PK                          | Não expõe volume nem sequência dos registros (diferente de inteiros). Como é ordenado no tempo, mantém os índices B-tree compactos, ao contrário do UUID v4 aleatório. |
-| `timestamptz(3)`                         | Grava em UTC com milissegundos, sem ambiguidade de fuso ou horário de verão.                                                                                           |
-| snake_case no banco (`@map`)             | Convenção do PostgreSQL. O SQL manual dispensa aspas em excesso, e o código TypeScript continua em camelCase.                                                          |
-| Enums nativos do PostgreSQL              | O banco rejeita status inválidos, e o Prisma gera os tipos TypeScript correspondentes.                                                                                 |
-| `onDelete: Restrict` em todas as FKs     | Nada é apagado em cascata. Excluir um cliente com veículos ou uma OS com histórico falha no banco.                                                                     |
-| Soft delete só em `clientes`             | É a única entidade com uma operação de "exclusão" de negócio (`DELETE /clientes/:id`). Usuários são desativados (`ativo`), e o restante nunca é excluído (ADR-08).     |
-| E-mail de cliente não único              | Um mesmo contato pode responder por um CPF e um CNPJ. A unicidade de e-mail vale para `usuarios`, porque é o login.                                                    |
-| `status_anterior`/`status_novo` em texto | Uma única tabela de histórico atende OS, etapa, ocorrência e documento. Os valores sempre vêm dos enums, escritos pelos services (ADR-03).                             |
-| Atraso não armazenado                    | É calculado na consulta a partir de previsão × data real × agora (RN27c / ADR-05). Os índices `(status, previsao_conclusao)` e `previsao_entrega` atendem o filtro.    |
-| `ordem` com intervalos de 10             | O seed usa 10, 20, … 80, o que permite inserir uma etapa nova entre duas existentes sem renumerar.                                                                     |
+| Decisão                                  | Justificativa                                                                                                                                                                                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UUID v7 como PK                          | Não expõe volume nem sequência dos registros (diferente de inteiros). Como é ordenado no tempo, mantém os índices B-tree compactos, ao contrário do UUID v4 aleatório.                                                |
+| `timestamptz(3)`                         | Grava em UTC com milissegundos, sem ambiguidade de fuso ou horário de verão.                                                                                                                                          |
+| snake_case no banco (`@map`)             | Convenção do PostgreSQL. O SQL manual dispensa aspas em excesso, e o código TypeScript continua em camelCase.                                                                                                         |
+| Enums nativos do PostgreSQL              | O banco rejeita status inválidos, e o Prisma gera os tipos TypeScript correspondentes.                                                                                                                                |
+| `onDelete: Restrict` nas FKs             | Nada de negócio é apagado em cascata. Excluir um cliente com veículos ou uma OS com histórico falha no banco. Única exceção: `tokens_redefinicao_senha` usa `Cascade` (são dados técnicos e descartáveis do usuário). |
+| Soft delete só em `clientes`             | É a única entidade com uma operação de "exclusão" de negócio (`DELETE /clientes/:id`). Usuários são desativados (`ativo`), e o restante nunca é excluído (ADR-08).                                                    |
+| E-mail de cliente não único              | Um mesmo contato pode responder por um CPF e um CNPJ. A unicidade de e-mail vale para `usuarios`, porque é o login.                                                                                                   |
+| `status_anterior`/`status_novo` em texto | Uma única tabela de histórico atende OS, etapa, ocorrência e documento. Os valores sempre vêm dos enums, escritos pelos services (ADR-03).                                                                            |
+| Atraso não armazenado                    | É calculado na consulta a partir de previsão × data real × agora (RN27c / ADR-05). Os índices `(status, previsao_conclusao)` e `previsao_entrega` atendem o filtro.                                                   |
+| `ordem` com intervalos de 10             | O seed usa 10, 20, … 80, o que permite inserir uma etapa nova entre duas existentes sem renumerar.                                                                                                                    |
 
 ## 4. Regras garantidas pelo banco (SQL manual nas migrations)
 
@@ -237,24 +252,26 @@ direto.
 
 ## 5. Índices
 
-| Tabela                | Índice                                                                                          | Consulta atendida                                                        |
-| --------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `clientes`            | `nome`, `email`, `deleted_at`                                                                   | Busca e listagem de clientes ativos                                      |
-| `veiculos`            | `cliente_id` (+ únicos `placa`, `chassi`)                                                       | Veículos de um cliente; busca por placa/chassi                           |
-| `usuarios`            | `(perfil, ativo)`                                                                               | Lista de técnicos ativos para atribuição                                 |
-| `ordens_servico`      | `status`, `cliente_id`, `veiculo_id`, `previsao_entrega`, `data_entrada`                        | Filtros da listagem; portal do cliente; OS atrasadas                     |
-| `etapas_processo`     | `(responsavel_id, status)`, `(status, previsao_conclusao)`                                      | "Minhas etapas"; etapas atrasadas                                        |
-| `historico_status`    | `(ordem_servico_id, created_at)`, `etapa_processo_id`                                           | Linha do tempo ordenada                                                  |
-| `alteracoes_previsao` | `(ordem_servico_id, created_at)`, `etapa_processo_id`                                           | Histórico de replanejamentos                                             |
-| `ocorrencias`         | `(ordem_servico_id, status)`, `(etapa_processo_id, status)`, `(usuario_responsavel_id, status)` | Ocorrências abertas por OS/etapa (bloqueios RN12/RN17) e por responsável |
-| `documentos`          | `(ordem_servico_id, tipo, status)`                                                              | Verificação dos documentos obrigatórios aprovados (RN17)                 |
-| `auditoria`           | `(entidade, entidade_id, created_at)`, `(usuario_id, created_at)`                               | Trilha por registro e por usuário                                        |
+| Tabela                     | Índice                                                                                          | Consulta atendida                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `clientes`                 | `nome`, `email`, `deleted_at`                                                                   | Busca e listagem de clientes ativos                                      |
+| `veiculos`                 | `cliente_id` (+ únicos `placa`, `chassi`)                                                       | Veículos de um cliente; busca por placa/chassi                           |
+| `usuarios`                 | `(perfil, ativo)`                                                                               | Lista de técnicos ativos para atribuição                                 |
+| `ordens_servico`           | `status`, `cliente_id`, `veiculo_id`, `previsao_entrega`, `data_entrada`                        | Filtros da listagem; portal do cliente; OS atrasadas                     |
+| `etapas_processo`          | `(responsavel_id, status)`, `(status, previsao_conclusao)`                                      | "Minhas etapas"; etapas atrasadas                                        |
+| `historico_status`         | `(ordem_servico_id, created_at)`, `etapa_processo_id`                                           | Linha do tempo ordenada                                                  |
+| `alteracoes_previsao`      | `(ordem_servico_id, created_at)`, `etapa_processo_id`                                           | Histórico de replanejamentos                                             |
+| `ocorrencias`              | `(ordem_servico_id, status)`, `(etapa_processo_id, status)`, `(usuario_responsavel_id, status)` | Ocorrências abertas por OS/etapa (bloqueios RN12/RN17) e por responsável |
+| `documentos`               | `(ordem_servico_id, tipo, status)`                                                              | Verificação dos documentos obrigatórios aprovados (RN17)                 |
+| `auditoria`                | `(entidade, entidade_id, created_at)`, `(usuario_id, created_at)`                               | Trilha por registro e por usuário                                        |
+| `tokens_redefinicao_senha` | `(usuario_id, created_at)` (+ único `token_hash`)                                               | Limite de pedidos por conta; busca do token pelo hash                    |
 
 ## 6. LGPD no modelo
 
 - **Dados pessoais:** nome, CPF/CNPJ, e-mail, telefone e endereço ficam só em `clientes` e `usuarios`.
 - **Endereço:** é opcional (minimização).
 - **Auditoria:** nunca grava `senha_hash` (responsabilidade do `auditoria.service`, Fase 4).
+- **Redefinição de senha:** o token do link nunca é gravado, só o seu SHA-256; ele vale 30 min (configurável) e uma única vez.
 - **Portal do cliente:** campos visíveis ao cliente são escolhidos explicitamente (`visivel_cliente`, `descricao_cliente`), e as observações internas nunca saem da API interna.
 - **Inativação:** um cliente inativado (`deleted_at`) mantém o histórico das OS, que tem obrigação de guarda. A anonimização a pedido do titular está prevista como evolução.
 
@@ -263,5 +280,5 @@ direto.
 `npm run db:seed` é idempotente e cria:
 
 - os 8 modelos de etapa (só `TROCA_VIDROS` é dispensável);
-- 5 usuários internos: `admin`, `gestor`, `tecnico1`, `tecnico2` e `atendimento`, todos `@blindtrack.example`, com a senha de `SEED_SENHA_INICIAL`;
+- 5 usuários internos: `admin`, `gestor`, `tecnico1`, `tecnico2` e `atendimento`, todos `@blindtrack.example`, com a senha de `SEED_SENHA_INICIAL` marcada como provisória (`deve_trocar_senha = true`). Em produção, só o `admin` (com o e-mail de `SEED_ADMIN_EMAIL`, se definido);
 - com `SEED_DADOS_EXEMPLO=true` (fora de produção): 2 clientes fictícios, 2 veículos, o usuário de portal `cliente@blindtrack.example` e 2 OS. A `OS-…-000001` está em andamento, com uma etapa atrasada, uma ocorrência impeditiva e um replanejamento. A `OS-…-000002` está aberta e com a entrega vencida.

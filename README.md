@@ -6,6 +6,20 @@ O **BlindTrack** acompanha cada veículo blindado da entrada na oficina até a e
 cliente: ordens de serviço, etapas de produção e responsáveis, prazos, ocorrências,
 documentos e um histórico que não pode ser alterado.
 
+**Principais funcionalidades**
+
+- **Painel da oficina** (`/painel`): dashboard com a faixa "Precisa de atenção" (OS e etapas
+  atrasadas, ocorrências impeditivas), ordens de serviço com etapas, prazos, ocorrências,
+  documentos e linha do tempo; cadastros de clientes, veículos, usuários e modelo de etapas.
+- **Portal do cliente** (`/portal`): o cliente acompanha a blindagem do próprio veículo
+  (status, progresso, previsão e linha do tempo), sem ver dados internos.
+- **Avisos por e-mail:** o cliente é avisado quando o status da OS muda (início, suspensão,
+  retomada, pronta para entrega, entrega, cancelamento); o técnico, quando recebe uma etapa.
+- **Contas:** senha provisória com troca obrigatória no primeiro acesso, bloqueio após senhas
+  erradas (desbloqueio pelo ADMIN), "esqueci a senha" com link por e-mail e menu da conta.
+- **Interface:** logotipo próprio, tema claro/escuro (ou o do sistema), versão para impressão
+  da OS e do acompanhamento do cliente, acessibilidade WCAG 2.1 AA.
+
 O repositório reúne os dois projetos do sistema:
 
 | Pasta                    | Projeto                                                                   | Porta  |
@@ -175,7 +189,9 @@ não sobe e mostra o motivo.
 | `DATABASE_URL`                            | **sim**     | `postgresql://blindtrack:<senha>@localhost:5433/blindtrack?schema=public` | Conexão do Prisma                                                                                  |
 | `TEST_DATABASE_URL`                       | para testes | `…/blindtrack_test?schema=public`                                         | Conexão usada pelos testes de integração                                                           |
 | `SEED_SENHA_INICIAL`                      | para o seed | —                                                                         | Senha inicial de todos os usuários criados pelo seed                                               |
-| `SEED_DADOS_EXEMPLO`                      | não         | `true`                                                                    | Cria clientes, veículos e OS fictícios (ignorado em produção)                                      |
+| `SEED_DADOS_EXEMPLO`                      | não         | `false` (o `.env.example` traz `true`)                                    | Cria clientes, veículos e OS fictícios (ignorado em produção)                                      |
+| `SEED_ADMIN_EMAIL`                        | não         | —                                                                         | Só em produção: e-mail do administrador criado pelo seed                                           |
+| `EMAIL_ARQUIVO_DIR`                       | não         | —                                                                         | Só fora de produção: grava cada e-mail como JSON nesta pasta (usado pelos testes E2E)              |
 
 \* Sem `CORS_ORIGINS` contendo a origem do front, o navegador bloqueia as chamadas.
 
@@ -214,12 +230,12 @@ cd frontend && npm run dev
 
 </details>
 
-| Endereço                              | O que é                                                              |
-| ------------------------------------- | -------------------------------------------------------------------- |
-| <http://localhost:5173>               | Aplicação (login, portal do cliente e painel)                        |
-| <http://localhost:3000/api/v1/health> | Saúde da API e do banco (`200` = tudo no ar)                         |
-| <http://localhost:3000/api/v1/docs>   | Documentação interativa da API (Swagger)                             |
-| <http://localhost:8025>               | Mailpit: os e-mails enviados pelo sistema (nada sai para a internet) |
+| Endereço                              | O que é                                                             |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| <http://localhost:5173>               | Aplicação (login, portal do cliente e painel)                       |
+| <http://localhost:3000/api/v1/health> | Saúde da API e do banco (`200` = tudo no ar)                        |
+| <http://localhost:3000/api/v1/docs>   | Documentação interativa da API (Swagger)                            |
+| <http://localhost:8025>               | Mailpit: e-mails de senha e avisos de OS (nada sai para a internet) |
 
 Ao religar a máquina, basta rodar `npm run dev` na raiz de novo.
 
@@ -248,7 +264,8 @@ Passo a passo, HTTPS, atualização de versão e backup agendado:
 ## Usuários de teste
 
 Criados pelo `npm run db:seed`. **Todos usam a senha definida em `SEED_SENHA_INICIAL`** no
-`backend/.env`; nenhuma senha fica no repositório.
+`backend/.env`; nenhuma senha fica no repositório. Essa senha é **provisória**: no primeiro
+acesso de cada conta, o sistema pede que se crie uma senha pessoal.
 
 | E-mail                           | Perfil      | Área                                                |
 | -------------------------------- | ----------- | --------------------------------------------------- |
@@ -258,28 +275,32 @@ Criados pelo `npm run db:seed`. **Todos usam a senha definida em `SEED_SENHA_INI
 | `atendimento@blindtrack.example` | ATENDIMENTO | Painel: clientes, veículos e abertura de OS         |
 | `cliente@blindtrack.example`     | CLIENTE     | Portal: acompanhamento da própria blindagem         |
 
-> Troque as senhas antes de qualquer uso fora do ambiente de desenvolvimento.
+> Esses usuários e os dados de exemplo só existem fora de produção. Em produção, o seed cria
+> apenas o ADMIN (veja [`deploy/README.md`](deploy/README.md)).
 
 ## Comandos úteis
 
-| Onde        | Comando                                 | O que faz                                             |
-| ----------- | --------------------------------------- | ----------------------------------------------------- |
-| raiz        | `npm run dev`                           | Liga banco + API + front de uma vez                   |
-| raiz        | `npm run instalar`                      | Instala as dependências (backend, frontend, E2E)      |
-| raiz        | `npm run verificar`                     | Roda localmente as mesmas checagens do CI             |
-| raiz        | `npm run db:down`                       | Para o PostgreSQL (os dados são mantidos)             |
-| raiz        | `npm run e2e`                           | Testes E2E em navegador real (banco separado)         |
-| raiz        | `npm run backup`                        | Backup do banco e dos documentos em `backups/`        |
-| `backend/`  | `npm run dev`                           | API em modo desenvolvimento                           |
-| `backend/`  | `docker compose up -d` / `down`         | Sobe / para o PostgreSQL (os dados são mantidos)      |
-| `backend/`  | `npm run db:deploy`                     | Aplica as migrations                                  |
-| `backend/`  | `npm run db:seed`                       | Popula os dados iniciais (pode rodar mais de uma vez) |
-| `backend/`  | `npm run db:studio`                     | Abre o Prisma Studio para ver os dados                |
-| `backend/`  | `npm run db:reset`                      | ⚠️ **Apaga** o banco de desenvolvimento e recria tudo |
-| `frontend/` | `npm run dev`                           | Front em modo desenvolvimento                         |
-| `frontend/` | `npm run build`                         | Typecheck + build de produção                         |
-| ambos       | `npm test`                              | Testes automatizados                                  |
-| ambos       | `npm run typecheck` / `lint` / `format` | Tipos, ESLint e Prettier                              |
+| Onde        | Comando                                                 | O que faz                                             |
+| ----------- | ------------------------------------------------------- | ----------------------------------------------------- |
+| raiz        | `npm run dev`                                           | Liga banco + API + front de uma vez                   |
+| raiz        | `npm run instalar`                                      | Instala as dependências (backend, frontend, E2E)      |
+| raiz        | `npm run verificar`                                     | Roda localmente as mesmas checagens do CI             |
+| raiz        | `npm run verificar:backend` / `:frontend`               | As mesmas checagens, só de um dos projetos            |
+| raiz        | `npm run db:up` / `db:down`                             | Sobe / para o PostgreSQL (os dados são mantidos)      |
+| raiz        | `npm run db:seed`                                       | Popula os dados iniciais (pode rodar mais de uma vez) |
+| raiz        | `npm run e2e`                                           | Testes E2E em navegador real (banco separado)         |
+| raiz        | `npm run backup` / `backup:restaurar`                   | Backup e restauração do banco e dos documentos        |
+| raiz        | `npm run backup:producao` / `backup:restaurar:producao` | O mesmo, na instalação Docker de produção             |
+| `backend/`  | `npm run dev`                                           | API em modo desenvolvimento                           |
+| `backend/`  | `docker compose up -d` / `down`                         | Sobe / para o PostgreSQL (os dados são mantidos)      |
+| `backend/`  | `npm run db:deploy`                                     | Aplica as migrations                                  |
+| `backend/`  | `npm run db:seed`                                       | Popula os dados iniciais (pode rodar mais de uma vez) |
+| `backend/`  | `npm run db:studio`                                     | Abre o Prisma Studio para ver os dados                |
+| `backend/`  | `npm run db:reset`                                      | ⚠️ **Apaga** o banco de desenvolvimento e recria tudo |
+| `frontend/` | `npm run dev`                                           | Front em modo desenvolvimento                         |
+| `frontend/` | `npm run build`                                         | Typecheck + build de produção                         |
+| ambos       | `npm test`                                              | Testes automatizados                                  |
+| ambos       | `npm run typecheck` / `lint` / `format`                 | Tipos, ESLint e Prettier                              |
 
 ## Testes e qualidade
 
@@ -287,6 +308,9 @@ Criados pelo `npm run db:seed`. **Todos usam a senha definida em `SEED_SENHA_INI
 cd backend  && npm test    # unitários + integração (precisa do PostgreSQL no ar; usa o banco de testes)
 cd frontend && npm test    # componentes e telas (Vitest + Testing Library + axe-core)
 ```
+
+Situação atual: backend com **274 testes aprovados** (1 ignorado de propósito) em 21 arquivos e
+93,6% das linhas cobertas; front com **152 testes**; E2E com **7 cenários** em 4 arquivos.
 
 - Os testes do backend usam o banco `blindtrack_test` e **nunca** tocam o de desenvolvimento.
 - O front verifica acessibilidade (WCAG 2.1 AA) automaticamente nas telas principais.
@@ -303,8 +327,8 @@ cd e2e && npm run relatorio          # abre o relatório da última execução
 ```
 
 O Playwright abre um Chromium e usa o sistema como uma pessoa: faz login, navega, troca a
-senha provisória, bloqueia e desbloqueia uma conta, confere que o cliente só vê o próprio
-veículo. Ele liga sozinho uma API (porta `3100`) e o front compilado (porta `5174`) sobre um
+senha provisória, bloqueia e desbloqueia uma conta, recupera a senha pelo link do e-mail e
+confere que o cliente só vê o próprio veículo. Ele liga sozinho uma API (porta `3100`) e o front compilado (porta `5174`) sobre um
 banco **separado**, `blindtrack_e2e`, recriado do zero a cada execução. Por isso:
 
 - **nunca** altera os seus dados de desenvolvimento;
@@ -360,26 +384,28 @@ A restauração:
 
 ## Solução de problemas
 
-| Sintoma                                      | Causa provável e solução                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| API não sobe e lista variáveis inválidas     | `backend/.env` incompleto: compare com o `.env.example`.                                                                       |
-| `/health` responde `503` / `database: down`  | Banco parado: `cd backend && docker compose up -d`. Confira a senha e a porta em `DATABASE_URL`.                               |
-| `permission denied` ao usar o Docker         | Usuário fora do grupo `docker`: `sudo usermod -aG docker $USER` e faça login de novo.                                          |
-| Porta `5173` ou `3000` em uso                | Outro processo usa a porta. A `5173` é fixa porque é a origem autorizada no CORS.                                              |
-| Erro de CORS no console do navegador         | A origem do front não está em `CORS_ORIGINS` (backend) ou `VITE_API_URL` aponta para o lugar errado.                           |
-| Login recusado com “muitas tentativas”       | Limite de tentativas falhas: espere a janela (padrão de 15 min) ou ajuste `LOGIN_RATE_LIMIT_*`.                                |
-| “Esqueci a senha” não chega no e-mail        | No desenvolvimento, abra o Mailpit (<http://localhost:8025>). Sem `SMTP_HOST` no `backend/.env`, o link aparece no log da API. |
-| Senha certa, mas “E-mail ou senha inválidos” | A conta foi bloqueada após senhas erradas: espere 15 min ou peça ao ADMIN “Desbloquear” em Usuários.                           |
-| Ao entrar, abre a tela “Crie a sua senha”    | A senha é provisória (conta nova ou redefinida pelo ADMIN): crie uma senha pessoal para continuar.                             |
-| Login como cliente não mostra nenhuma OS     | O seed rodou com `SEED_DADOS_EXEMPLO=false`: mude para `true` e rode `npm run db:seed` de novo.                                |
+| Sintoma                                      | Causa provável e solução                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API não sobe e lista variáveis inválidas     | `backend/.env` incompleto: compare com o `.env.example`.                                                                                         |
+| `/health` responde `503` / `database: down`  | Banco parado: `cd backend && docker compose up -d`. Confira a senha e a porta em `DATABASE_URL`.                                                 |
+| `permission denied` ao usar o Docker         | Usuário fora do grupo `docker`: `sudo usermod -aG docker $USER` e faça login de novo.                                                            |
+| Porta `5173` ou `3000` em uso                | Outro processo usa a porta. A `5173` é fixa porque é a origem autorizada no CORS.                                                                |
+| Erro de CORS no console do navegador         | A origem do front não está em `CORS_ORIGINS` (backend) ou `VITE_API_URL` aponta para o lugar errado.                                             |
+| Login recusado com “muitas tentativas”       | Limite de tentativas falhas: espere a janela (padrão de 15 min) ou ajuste `LOGIN_RATE_LIMIT_*`.                                                  |
+| “Esqueci a senha” não chega no e-mail        | No desenvolvimento, abra o Mailpit (<http://localhost:8025>). Sem `SMTP_HOST` no `backend/.env`, o link aparece no log da API.                   |
+| Senha certa, mas “E-mail ou senha inválidos” | A conta foi bloqueada após senhas erradas: espere 15 min ou peça ao ADMIN “Desbloquear” em Usuários.                                             |
+| Ao entrar, abre a tela “Crie a sua senha”    | A senha é provisória (conta nova ou redefinida pelo ADMIN): crie uma senha pessoal para continuar.                                               |
+| Cliente ou técnico não recebe os avisos      | Confira `NOTIFICACOES_EMAIL=true` e o e-mail cadastrado; no desenvolvimento, veja o Mailpit. Quem atribui uma etapa a si mesmo não recebe aviso. |
+| Login como cliente não mostra nenhuma OS     | O seed rodou com `SEED_DADOS_EXEMPLO=false`: mude para `true` e rode `npm run db:seed` de novo.                                                  |
 
 ## Documentação detalhada
 
 - [backend/README.md](backend/README.md) — API: endpoints, regras de negócio, segurança e testes.
 - [backend/docs/](backend/docs/) — requisitos, casos de uso, modelagem, diagramas e evidências.
 - [backend/docs/api/openapi.json](backend/docs/api/openapi.json) — especificação OpenAPI (Postman/Insomnia).
-- [frontend/README.md](frontend/README.md) — front-end: estrutura, autenticação e qualidade.
-- [frontend/docs/fase-1-planejamento.md](frontend/docs/fase-1-planejamento.md) — planejamento de telas, rotas e acessibilidade.
+- [frontend/README.md](frontend/README.md) — front-end: estrutura, autenticação, tema, impressão e qualidade.
+- [frontend/docs/fase-1-planejamento.md](frontend/docs/fase-1-planejamento.md) — planejamento original de telas, rotas e acessibilidade (documento histórico).
+- [deploy/README.md](deploy/README.md) — instalação de produção com Docker, HTTPS, e-mail e backup.
 - [backend/DOCUMENTACAO_IA.md](backend/DOCUMENTACAO_IA.md) — como a IA foi usada no desenvolvimento.
 
 ---

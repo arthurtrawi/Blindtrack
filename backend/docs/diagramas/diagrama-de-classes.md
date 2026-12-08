@@ -37,7 +37,20 @@ classDiagram
         -String senhaHash
         +PerfilUsuario perfil
         +bool ativo
+        +bool deveTrocarSenha
+        +int tentativasLoginFalhas
+        +DateTime bloqueadoAte
+        +DateTime senhaAlteradaEm
         +desativar()
+        +desbloquear()
+        +trocarSenha()
+    }
+    class TokenRedefinicaoSenha {
+        +UUID id
+        -String tokenHash
+        +DateTime expiraEm
+        +DateTime usadoEm
+        +consumir()
     }
     class ModeloEtapa {
         +UUID id
@@ -189,6 +202,7 @@ classDiagram
     OrdemServico "1" *-- "0..*" AlteracaoPrevisao
     Usuario "1" <-- "0..*" HistoricoStatus : autor
     Usuario "0..1" <-- "0..*" Auditoria : executa
+    Usuario "1" <-- "0..*" TokenRedefinicaoSenha : pede
 
     Usuario --> PerfilUsuario
     OrdemServico --> StatusOrdemServico

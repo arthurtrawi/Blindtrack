@@ -4,13 +4,13 @@ Legenda de prioridade: **M** = obrigatório (MVP), **D** = desejável.
 
 ## Autenticação e usuários
 
-| ID   | Requisito                                                                              | Perfis | Prior. |
-| ---- | -------------------------------------------------------------------------------------- | ------ | ------ |
-| RF01 | Autenticar com e-mail e senha e receber um token JWT de acesso.                        | Todos  | M      |
-| RF02 | Consultar os dados do próprio usuário autenticado (`GET /auth/me`).                    | Todos  | M      |
-| RF03 | Cadastrar usuários internos e usuários de cliente (vinculados a um `Cliente`).         | ADMIN  | M      |
-| RF04 | Listar, consultar e editar usuários, inclusive ativar/desativar (sem exclusão física). | ADMIN  | M      |
-| RF05 | Alterar a própria senha informando a senha atual.                                      | Todos  | D      |
+| ID   | Requisito                                                                                  | Perfis | Prior. |
+| ---- | ------------------------------------------------------------------------------------------ | ------ | ------ |
+| RF01 | Autenticar com e-mail e senha e iniciar uma sessão (token JWT; no front, cookie HttpOnly). | Todos  | M      |
+| RF02 | Consultar os dados do próprio usuário autenticado (`GET /auth/me`).                        | Todos  | M      |
+| RF03 | Cadastrar usuários internos e usuários de cliente (vinculados a um `Cliente`).             | ADMIN  | M      |
+| RF04 | Listar, consultar e editar usuários, inclusive ativar/desativar (sem exclusão física).     | ADMIN  | M      |
+| RF05 | Alterar a própria senha informando a senha atual.                                          | Todos  | D      |
 
 ## Clientes
 
@@ -90,9 +90,33 @@ Legenda de prioridade: **M** = obrigatório (MVP), **D** = desejável.
 
 ## Prazos e indicadores
 
-| ID   | Requisito                                                                                            | Perfis        | Prior. |
-| ---- | ---------------------------------------------------------------------------------------------------- | ------------- | ------ |
-| RF40 | Identificar etapas atrasadas: não concluídas com previsão vencida, ou concluídas depois da previsão. | Sistema       | M      |
-| RF41 | Identificar OS com previsão de entrega vencida.                                                      | Sistema       | M      |
-| RF42 | Exibir, por OS e por etapa, prazo planejado, prazo real e desvio em dias.                            | Internos      | M      |
-| RF43 | Painel resumido: OS por status, atrasadas, ocorrências abertas por prioridade.                       | ADMIN, GESTOR | D      |
+| ID   | Requisito                                                                                            | Perfis   | Prior. |
+| ---- | ---------------------------------------------------------------------------------------------------- | -------- | ------ |
+| RF40 | Identificar etapas atrasadas: não concluídas com previsão vencida, ou concluídas depois da previsão. | Sistema  | M      |
+| RF41 | Identificar OS com previsão de entrega vencida.                                                      | Sistema  | M      |
+| RF42 | Exibir, por OS e por etapa, prazo planejado, prazo real e desvio em dias.                            | Internos | M      |
+| RF43 | Painel resumido: OS por status, atrasadas, ocorrências abertas por prioridade.                       | Internos | D      |
+
+## Contas e acesso (etapas A e E1)
+
+| ID   | Requisito                                                                                                                                                  | Perfis  | Prior. |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------ |
+| RF44 | Bloquear a conta temporariamente após uma sequência de senhas erradas, sem revelar o bloqueio na resposta do login.                                        | Sistema | D      |
+| RF45 | Desbloquear uma conta bloqueada.                                                                                                                           | ADMIN   | D      |
+| RF46 | Tratar como **provisória** a senha criada ou redefinida pelo ADMIN (ou pelo seed), exigindo a troca no primeiro acesso antes de liberar as demais funções. | Sistema | D      |
+| RF47 | Recuperar a senha por e-mail ("esqueci a senha"), com link de uso único e validade limitada, e avisar o titular quando a senha for alterada.               | Todos   | D      |
+
+## Notificações por e-mail (etapa E2)
+
+| ID   | Requisito                                                                                                                                                                                                             | Perfis  | Prior. |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------ |
+| RF48 | Avisar o cliente por e-mail quando o status da OS mudar (início, suspensão, retomada, pronta para entrega, volta ao andamento, entrega, cancelamento), sem dados internos e com o link do portal se ele tiver acesso. | Sistema | D      |
+| RF49 | Avisar por e-mail o usuário escolhido como responsável por uma etapa (exceto quando ele mesmo se atribui ou a escolha se repete).                                                                                     | Sistema | D      |
+| RF50 | Permitir desligar os avisos automáticos por configuração (`NOTIFICACOES_EMAIL`).                                                                                                                                      | Sistema | D      |
+
+## Interface (etapas D1–D5)
+
+| ID   | Requisito                                                                                           | Perfis | Prior. |
+| ---- | --------------------------------------------------------------------------------------------------- | ------ | ------ |
+| RF51 | Imprimir o detalhe de uma OS (painel) e o acompanhamento da blindagem (portal), sem menus e botões. | Todos  | D      |
+| RF52 | Escolher o tema da interface: claro, escuro ou o do sistema; a escolha fica salva no navegador.     | Todos  | D      |

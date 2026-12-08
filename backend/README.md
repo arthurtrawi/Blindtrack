@@ -10,13 +10,19 @@ veículo desde a entrada na oficina até a entrega ao cliente. A API cuida de:
 - prazos;
 - ocorrências e documentos;
 - histórico imutável de tudo o que acontece;
-- portal de consulta para o cliente.
+- portal de consulta para o cliente;
+- avisos por e-mail: ao cliente quando o status da OS muda e ao técnico quando recebe uma etapa;
+- contas com senha provisória, bloqueio após senhas erradas e "esqueci a senha" por e-mail.
+
+O front-end (painel e portal) fica em [`../frontend/`](../frontend/); a visão geral do
+repositório, com o `npm run dev` único, os testes E2E e o deploy, está no
+[README da raiz](../README.md).
 
 > O sistema é **administrativo e de rastreabilidade**. Ele não toma decisões técnicas de
 > engenharia, certificação, inspeção ou conformidade legal: só registra as decisões humanas
 > (quem aprovou, quando e o quê).
 
-Projeto acadêmico, desenvolvido em 6 fases com auxílio de IA. Veja [DOCUMENTACAO_IA.md](DOCUMENTACAO_IA.md).
+Projeto acadêmico, desenvolvido em fases com auxílio de IA. Veja [DOCUMENTACAO_IA.md](DOCUMENTACAO_IA.md).
 
 ## Objetivo
 
@@ -43,6 +49,7 @@ processo de blindagem, que permita:
 | Validação    | Zod 4                                                            |
 | Segurança    | JWT, bcrypt, Helmet, CORS, express-rate-limit                    |
 | Upload       | multer                                                           |
+| E-mail       | nodemailer (SMTP; Mailpit no desenvolvimento)                    |
 | Logs         | Pino / pino-http (com máscara de dados pessoais)                 |
 | Documentação | Swagger UI (OpenAPI 3) em `/api/v1/docs`, gerado dos schemas Zod |
 | Testes       | Vitest + Supertest, contra PostgreSQL real                       |
@@ -77,9 +84,9 @@ docker run --rm hello-world && docker compose version && git --version
 ## Instalação
 
 ```bash
-# 1. Obter o código
-git clone <url-do-repositorio> Blindada-veiculo
-cd Blindada-veiculo
+# 1. Obter o código (o backend fica na pasta backend/ do repositório)
+git clone <url-do-repositorio> blindtrack
+cd blindtrack/backend
 
 # 2. Variáveis de ambiente (veja "Configuração" abaixo)
 cp .env.example .env
@@ -119,6 +126,7 @@ curl -i http://localhost:3000/api/v1/health
 ```
 
 - **Swagger UI:** <http://localhost:3000/api/v1/docs>. Faça login em `POST /auth/login` e use **Authorize** com o token.
+- **Mailpit:** <http://localhost:8025> mostra os e-mails enviados no desenvolvimento (nada sai para a internet).
 - **Especificação OpenAPI:** [`docs/api/openapi.json`](docs/api/openapi.json), importável no Postman ou no Insomnia.
 
 Exemplo com `curl`:
@@ -139,8 +147,10 @@ curl -s "localhost:3000/api/v1/ordens-servico?atrasada=true" -H "Authorization: 
 | `atendimento@blindtrack.example`                              | ATENDIMENTO                                |
 | `cliente@blindtrack.example`                                  | CLIENTE (só com `SEED_DADOS_EXEMPLO=true`) |
 
-Todos usam a senha de `SEED_SENHA_INICIAL`. Nenhuma senha fica no repositório. O seed pode
-ser executado várias vezes: não duplica dados nem sobrescreve senhas existentes.
+Todos usam a senha de `SEED_SENHA_INICIAL`, marcada como **provisória**: até ser trocada
+(`PATCH /auth/senha`), as demais rotas respondem `403 SENHA_TROCA_OBRIGATORIA`. Nenhuma senha
+fica no repositório. O seed pode ser executado várias vezes: não duplica dados nem sobrescreve
+senhas existentes. Em produção, cria só as etapas padrão e o ADMIN (`SEED_ADMIN_EMAIL`).
 
 ## Configuração
 
@@ -163,6 +173,8 @@ sobe e mostra o motivo. O `.env` **nunca** deve ser versionado (já está no `.g
 | `APP_URL`                                             | `http://localhost:5173`       | Endereço do site: base dos links enviados por e-mail                              |
 | `SMTP_HOST` / `_PORT` / `_SECURE` / `_USER` / `_PASS` | — / `587` / `false`           | Servidor de e-mail (dev: Mailpit em `localhost:1025`); sem ele, e-mails só no log |
 | `EMAIL_REMETENTE`                                     | `BlindTrack <nao-responda@…>` | Remetente dos e-mails                                                             |
+| `NOTIFICACOES_EMAIL`                                  | `true`                        | Avisos automáticos: cliente (status da OS mudou) e técnico (recebeu uma etapa)    |
+| `EMAIL_ARQUIVO_DIR`                                   | —                             | Só fora de produção: grava cada e-mail como JSON nesta pasta (testes E2E)         |
 | `REDEFINICAO_SENHA_MINUTOS` / `_LIMITE_IP`            | `30` / `5`                    | Validade do link de “esqueci a senha” e pedidos por IP a cada 15 min              |
 | `UPLOAD_DIR` / `UPLOAD_MAX_SIZE_MB`                   | `./uploads` / `10`            | Pasta dos documentos enviados (fora do git) e tamanho máximo                      |
 | `POSTGRES_USER` / `_PASSWORD` / `_DB` / `_TEST_DB`    | —                             | Credenciais e bancos criados pelo Docker Compose                                  |
@@ -170,6 +182,7 @@ sobe e mostra o motivo. O `.env` **nunca** deve ser versionado (já está no `.g
 | `DATABASE_URL` / `TEST_DATABASE_URL`                  | **obrigatória** / —           | Conexão do Prisma: banco de desenvolvimento e banco de testes                     |
 | `SEED_SENHA_INICIAL`                                  | **obrigatória p/ seed**       | Senha inicial dos usuários do seed (mínimo 12 caracteres)                         |
 | `SEED_DADOS_EXEMPLO`                                  | `false`                       | `true` cria clientes, veículos e OS fictícios (ignorado em produção)              |
+| `SEED_ADMIN_EMAIL`                                    | —                             | Só em produção: e-mail do único usuário (ADMIN) criado pelo seed                  |
 
 > **Porta 5433:** o PostgreSQL do container é publicado em `127.0.0.1:5433` para não
 > conflitar com um PostgreSQL nativo na 5432. `DATABASE_URL` e `TEST_DATABASE_URL` precisam
@@ -181,7 +194,7 @@ sobe e mostra o motivo. O `.env` **nunca** deve ser versionado (já está no `.g
 
 | Comando                           | O que faz                                                                                                                              |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker compose up -d`            | Cria e inicia o PostgreSQL em segundo plano. Na primeira vez também cria o volume, a rede e o banco de testes.                         |
+| `docker compose up -d`            | Inicia o PostgreSQL e o Mailpit em segundo plano. Na primeira vez também cria o volume, a rede e o banco de testes.                    |
 | `docker compose ps`               | Lista os containers e o estado do healthcheck (`starting`, `healthy`, `unhealthy`).                                                    |
 | `docker compose logs -f postgres` | Acompanha os logs do PostgreSQL (`Ctrl+C` sai).                                                                                        |
 | `docker compose down`             | Para e remove o container e a rede. **O volume com os dados é mantido.**                                                               |
@@ -205,11 +218,12 @@ Use `down` no dia a dia. Use `down -v` só quando quiser zerar o banco de propó
 | `npm run db:studio`                              | Abre o Prisma Studio                                                      |
 | `npm run db:reset`                               | **Apaga** o banco de desenvolvimento e reaplica as migrations e o seed    |
 | `npm run docs:openapi`                           | Exporta a especificação OpenAPI para `docs/api/openapi.json`              |
+| `npm run db:up` / `db:down`                      | Sobe / para o PostgreSQL e o Mailpit (atalhos do `docker compose`)        |
 
 ## Testes
 
 ```bash
-npm test                       # 228 testes; os de integração precisam do PostgreSQL no ar
+npm test                       # 274 testes (+1 ignorado de propósito); os de integração precisam do PostgreSQL no ar
 ```
 
 - Com `NODE_ENV=test`, a API usa `TEST_DATABASE_URL` (banco `blindtrack_test`): os testes
@@ -217,6 +231,7 @@ npm test                       # 228 testes; os de integração precisam do Post
 - Não há banco em memória: a integração roda contra o PostgreSQL real, e as migrations são
   aplicadas automaticamente antes da suíte.
 - Sem banco disponível, os testes de integração são **marcados como ignorados**, não aprovados.
+- Os e-mails vão para uma caixa de saída em memória (`caixaDeSaidaTeste`); nada é enviado.
 
 Resultados, cobertura e rastreabilidade das regras: [docs/qualidade/plano-de-testes.md](docs/qualidade/plano-de-testes.md).
 
@@ -226,13 +241,21 @@ Resultados, cobertura e rastreabilidade das regras: [docs/qualidade/plano-de-tes
 
 Todos sob `/api/v1`. Sucesso: `{ "data": ... }`. Listagens: `{ "data": [...], "meta": { page, pageSize, total, totalPages } }`.
 Erro: `{ "error": { "code", "message", "details?", "requestId" } }`. Em regras de negócio
-(422), `code` traz a regra violada (ex.: `RN09`).
+(422), `code` traz a regra violada (ex.: `RN09`). São 48 operações, todas no Swagger.
+
+**E-mails automáticos** (enviados depois de gravar, em segundo plano; uma falha de envio não
+desfaz a operação): link de "esqueci a senha", aviso de senha alterada, aviso ao cliente
+quando o status da OS muda (início, suspensão, retomada, pronta para entrega, entrega,
+cancelamento; sem justificativas nem nomes da equipe, com link do portal se o cliente tiver
+acesso) e aviso ao responsável quando recebe uma etapa (exceto quando ele mesmo se atribui).
 
 | Método e rota                                                                                                                                | Perfis                                                          |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `POST /auth/login`                                                                                                                           | público (limite de tentativas falhas por IP)                    |
+| `GET /health` (API e banco)                                                                                                                  | público                                                         |
+| `POST /auth/login`                                                                                                                           | público (limite por IP; bloqueio da conta após senhas erradas)  |
+| `POST /auth/senha/esqueci` (resposta 202 sempre igual), `POST /auth/senha/redefinir` (token do link)                                         | público (limite por IP)                                         |
 | `GET /auth/me`, `PATCH /auth/senha`, `POST /auth/logout`                                                                                     | qualquer usuário autenticado (logout: público)                  |
-| `POST/GET /usuarios`, `GET/PATCH /usuarios/:id`                                                                                              | ADMIN                                                           |
+| `POST/GET /usuarios`, `GET/PATCH /usuarios/:id`, `POST /usuarios/:id/desbloquear`                                                            | ADMIN                                                           |
 | `GET /usuarios/responsaveis` (lista mínima para atribuir responsáveis)                                                                       | ADMIN, GESTOR                                                   |
 | `POST /clientes`, `PATCH /clientes/:id`                                                                                                      | ADMIN, GESTOR, ATENDIMENTO (corrigir CPF/CNPJ: só ADMIN/GESTOR) |
 | `GET /clientes`, `GET /clientes/:id`                                                                                                         | + TECNICO, que recebe dados reduzidos e documento mascarado     |

@@ -27,22 +27,26 @@ para o cliente.
 
 ### Dentro do escopo
 
-| Área                        | Descrição                                                                                          |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| Painel administrativo (API) | Cadastro de clientes, veículos, usuários, OS, etapas, ocorrências e documentos                     |
-| Rastreabilidade             | Histórico de status e auditoria de alterações, ambos somente de inserção (_append-only_)           |
-| Prazos                      | Previsão planejada × data real, detecção de atrasos, justificativa obrigatória para replanejamento |
-| Portal do cliente (API)     | Consulta somente leitura das próprias OS, com dados filtrados                                      |
-| Segurança                   | JWT, perfis, autorização no backend, LGPD                                                          |
+| Área                    | Descrição                                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| Painel administrativo   | Cadastro de clientes, veículos, usuários, OS, etapas, ocorrências e documentos (API + front web)   |
+| Rastreabilidade         | Histórico de status e auditoria de alterações, ambos somente de inserção (_append-only_)           |
+| Prazos                  | Previsão planejada × data real, detecção de atrasos, justificativa obrigatória para replanejamento |
+| Portal do cliente       | Consulta somente leitura das próprias OS, com dados filtrados (API + front web)                    |
+| Frontend web            | SPA React com painel e portal, tema claro/escuro e versão para impressão (pasta `frontend/`)       |
+| Notificações por e-mail | Cliente avisado quando o status da OS muda; técnico avisado quando recebe uma etapa                |
+| Contas                  | Senha provisória, bloqueio após senhas erradas, recuperação de senha por e-mail                    |
+| Segurança               | JWT (cookie HttpOnly no front), perfis, autorização no backend, LGPD                               |
+| Implantação             | Imagens Docker de produção, CI no GitHub Actions, backup e restauração do banco                    |
 
 ### Fora do escopo (nesta versão)
 
-- Frontend web (o projeto entrega a **API REST**; os dois "ambientes" são separados por rotas e perfis).
 - Decisões técnicas de engenharia, certificação balística, inspeção ou conformidade legal.
   O sistema **registra** decisões tomadas por pessoas; ele **não decide**.
 - Integração com o Exército (SFPC/SIGMA), Detran ou emissão fiscal.
 - Financeiro (orçamentos, pagamentos).
-- Notificações por e-mail/WhatsApp (pensado como evolução futura).
+- Notificações por WhatsApp/SMS e preferências de notificação por usuário (evolução futura;
+  os avisos por e-mail já estão no escopo).
 
 ## 5. Atores
 

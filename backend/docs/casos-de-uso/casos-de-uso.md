@@ -17,7 +17,7 @@ flowchart LR
     ATEND[/"👤 Atendimento"/]
     CLIENTE[/"👤 Cliente"/]
 
-    subgraph SISTEMA["BlindTrack (API)"]
+    subgraph SISTEMA["BlindTrack"]
         direction TB
         UC01(["UC01 Autenticar-se"])
         UC02(["UC02 Gerenciar usuários"])
@@ -37,16 +37,19 @@ flowchart LR
         UC16(["UC16 Acompanhar minhas OS (portal)"])
         UC17(["Registrar histórico e auditoria"])
         UC18(["Replanejar previsão de entrega"])
+        UC19(["UC19 Recuperar a senha"])
+        UC20(["UC20 Desbloquear conta"])
+        UC21(["Enviar aviso por e-mail"])
     end
 
-    ADMIN --- UC02 & UC15
+    ADMIN --- UC02 & UC15 & UC20
     GESTOR --- UC08 & UC09 & UC12 & UC15
     TECNICO --- UC07
     ATEND --- UC03 & UC04 & UC05
     ADMIN & GESTOR & TECNICO & ATEND --- UC06 & UC10 & UC11 & UC14
     TECNICO & GESTOR --- UC13
     CLIENTE --- UC16
-    ADMIN & GESTOR & TECNICO & ATEND & CLIENTE --- UC01
+    ADMIN & GESTOR & TECNICO & ATEND & CLIENTE --- UC01 & UC19
 
     UC05 -. "«include»" .-> UC17
     UC07 -. "«include»" .-> UC17
@@ -57,9 +60,15 @@ flowchart LR
     UC13 -. "«include»" .-> UC07
     UC10 -. "«extend»" .-> UC18
     UC09 -. "«extend»" .-> UC18
+    UC07 -. "«extend»" .-> UC21
+    UC08 -. "«extend»" .-> UC21
+    UC09 -. "«extend»" .-> UC21
+    UC13 -. "«extend»" .-> UC21
+    UC19 -. "«include»" .-> UC21
 ```
 
-**Leitura do diagrama.** ADMIN e GESTOR também podem executar tudo o que ATENDIMENTO
+**Leitura do diagrama.** "Enviar aviso por e-mail" estende os casos que mudam o status da OS
+(o cliente é avisado) ou escolhem o responsável de uma etapa (o técnico é avisado). ADMIN e GESTOR também podem executar tudo o que ATENDIMENTO
 executa (cadastros e abertura de OS); as linhas foram omitidas para não poluir o desenho.
 As permissões exatas, testadas automaticamente, estão na matriz do
 [arquitetura.md §7](../../arquitetura.md).
@@ -68,14 +77,25 @@ As permissões exatas, testadas automaticamente, estão na matriz do
 
 ### UC01 — Autenticar-se
 
-| Item                | Descrição                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Atores              | Todos                                                                                                                                             |
-| Pré-condição        | Usuário cadastrado e ativo                                                                                                                        |
-| Fluxo principal     | 1. Informa e-mail e senha. 2. O sistema confere a senha (bcrypt) e emite um JWT válido por 8 h.                                                   |
-| Fluxos alternativos | **A1** Credencial inválida, usuário inexistente ou inativo: 401 com a **mesma** mensagem. **A2** Excesso de tentativas falhas pelo mesmo IP: 429. |
-| Pós-condição        | `ultimoLoginEm` atualizado. Tokens emitidos antes da última troca de senha são recusados.                                                         |
-| Requisitos          | RF01, RF02, RF05, RNF03, RNF05                                                                                                                    |
+| Item                | Descrição                                                                                                                                                                                                                                                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Atores              | Todos                                                                                                                                                                                                                                                                                                                                        |
+| Pré-condição        | Usuário cadastrado e ativo                                                                                                                                                                                                                                                                                                                   |
+| Fluxo principal     | 1. Informa e-mail e senha. 2. O sistema confere a senha (bcrypt) e emite um JWT válido por 8 h.                                                                                                                                                                                                                                              |
+| Fluxos alternativos | **A1** Credencial inválida, usuário inexistente ou inativo: 401 com a **mesma** mensagem. **A2** Excesso de tentativas falhas pelo mesmo IP: 429. **A3** Senhas erradas seguidas: a conta fica bloqueada por um tempo, com o mesmo 401 (RF44). **A4** Senha provisória: o usuário precisa criar uma senha pessoal antes de continuar (RF46). |
+| Pós-condição        | `ultimoLoginEm` atualizado; contador de falhas zerado. Tokens emitidos antes da última troca de senha são recusados.                                                                                                                                                                                                                         |
+| Requisitos          | RF01, RF02, RF05, RF44, RF46, RNF03, RNF05                                                                                                                                                                                                                                                                                                   |
+
+### UC19 — Recuperar a senha
+
+| Item                | Descrição                                                                                                                                                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Atores              | Todos                                                                                                                                                                                                                                                 |
+| Pré-condição        | Usuário ativo com e-mail válido                                                                                                                                                                                                                       |
+| Fluxo principal     | 1. Em "Esqueci a senha", informa o e-mail. 2. O sistema responde sempre a mesma mensagem e, se a conta existir, envia um link de uso único. 3. Abre o link e define a nova senha. 4. O sistema encerra todas as sessões e avisa o titular por e-mail. |
+| Fluxos alternativos | **A1** E-mail inexistente ou conta inativa: mesma resposta, nenhum e-mail. **A2** Link expirado, já usado ou substituído por um pedido mais novo: recusado. **A3** Muitos pedidos (por IP ou por conta): limitados.                                   |
+| Pós-condição        | Senha nova; bloqueio e senha provisória removidos (a pessoa provou ter o e-mail).                                                                                                                                                                     |
+| Requisitos          | RF47, RNF03, RNF05                                                                                                                                                                                                                                    |
 
 ### UC05 — Abrir ordem de serviço
 
@@ -97,7 +117,7 @@ As permissões exatas, testadas automaticamente, estão na matriz do
 | Fluxo principal     | 1. Inicia a etapa. 2. (Opcional) Pausa com justificativa e retoma. 3. Conclui. 4. A cada ação, o sistema grava histórico e auditoria e recalcula o status da OS (EM_ANDAMENTO, PRONTA_PARA_ENTREGA).                                                                                                                                                       |
 | Fluxos alternativos | **A1** Etapa anterior não finalizada: 422 RN09. **A2** Sem responsável: 422 RN10. **A3** Técnico não responsável: 403 RN16. **A4** Ocorrência impeditiva aberta: 422 RN12. **A5** Gestor dispensa etapa não obrigatória (RN13) ou reabre etapa concluída com as posteriores pendentes (RN15). **A6** Outra requisição alterou a etapa ao mesmo tempo: 409. |
 | Pós-condição        | Etapa com novo status; `dataInicio` gravada uma única vez; `dataConclusao` gravada ao concluir.                                                                                                                                                                                                                                                            |
-| Requisitos          | RF19, RN08–RN18                                                                                                                                                                                                                                                                                                                                            |
+| Requisitos          | RF19, RN08–RN18. Se o status da OS mudar (ex.: começou, pronta para entrega), o cliente recebe um aviso por e-mail (RF48).                                                                                                                                                                                                                                 |
 
 ### UC10 — Registrar e tratar ocorrência
 
@@ -142,6 +162,6 @@ As permissões exatas, testadas automaticamente, estão na matriz do
 | Observação          | Observações internas, justificativas, responsáveis e auditoria nunca são expostos (RN31).                                                                                                                                                  |
 | Requisitos          | RF38, RF39, RN30–RN32                                                                                                                                                                                                                      |
 
-Os demais casos de uso (UC02–UC04, UC06, UC08, UC09, UC11, UC14, UC15) são operações de
+Os demais casos de uso (UC02–UC04, UC06, UC08, UC09, UC11, UC14, UC15, UC20) são operações de
 cadastro ou consulta cujas regras estão nos RF correspondentes e no Swagger
 (`/api/v1/docs`).

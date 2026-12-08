@@ -1,4 +1,4 @@
-# npm audit — 2026-11-30T22:44:56Z
+# npm audit — 2026-12-07T23:33:10Z (após as etapas A–E2 e D1–D5)
 
 ## Dependências de produção (npm audit --omit=dev)
 found 0 vulnerabilities

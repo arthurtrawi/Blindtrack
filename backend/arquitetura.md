@@ -1,6 +1,6 @@
 # Arquitetura — BlindTrack
 
-> Versão final (Fase 6), revisada contra o código. Banco de dados em
+> Revisada contra o código em 2026-12-07 (após as etapas A–E2 e D1–D5). Banco de dados em
 > [docs/modelagem/modelo-de-dados.md](docs/modelagem/modelo-de-dados.md), fluxos em
 > [docs/diagramas/diagramas-de-sequencia.md](docs/diagramas/diagramas-de-sequencia.md),
 > qualidade em [docs/qualidade/](docs/qualidade/).
@@ -14,14 +14,16 @@ perfis:
 - **Painel administrativo:** `/api/v1/*` para os perfis ADMIN, GESTOR, TECNICO e ATENDIMENTO.
 - **Portal do cliente:** `/api/v1/cliente/*`, só para o perfil CLIENTE, somente leitura.
 
-O projeto entrega a **API**. Os frontends do painel e do portal estão fora do escopo; o
-Swagger UI serve como cliente interativo.
+O front-end web (pasta [`../frontend/`](../frontend/), React 19 + Vite) atende os dois
+ambientes; o Swagger UI continua disponível como cliente interativo da API. Em produção, o
+nginx da pasta [`../deploy/`](../deploy/) serve o site e repassa `/api` para a API, no mesmo
+endereço.
 
 ```mermaid
 flowchart TB
     subgraph Consumidores
-        P[Painel administrativo<br/>frontend futuro]
-        C[Portal do cliente<br/>frontend futuro]
+        P[Painel administrativo<br/>frontend React /painel]
+        C[Portal do cliente<br/>frontend React /portal]
         S[Swagger UI<br/>/api/v1/docs]
     end
 
@@ -29,21 +31,24 @@ flowchart TB
         direction TB
         MW[Middlewares globais<br/>request-logger: requestId + pino + máscara LGPD<br/>helmet · cors · json 1 MB]
         R[Routes /api/v1]
-        AM[Por rota: authenticate · authorize perfis · validate Zod<br/>rate limit só em /auth/login · upload multer só em documentos]
+        AM[Por rota: authenticate · authorize perfis · validate Zod<br/>rate limit em login e redefinição de senha · upload multer só em documentos]
         CT[Controllers]
         SV[Services<br/>regras de negócio · transações]
         DM[services/domain<br/>máquinas de estado · prazos · funções puras]
         PR[Prisma Client 7 + adapter pg]
         EH[errorHandler global]
         ST[storage.service<br/>disco local UPLOAD_DIR]
+        NT[notificacao.service + email.service<br/>em segundo plano, após o commit]
     end
 
     DB[(PostgreSQL 16<br/>Docker · volume nomeado<br/>CHECKs · triggers append-only)]
+    SMTP[[Servidor SMTP<br/>Mailpit no desenvolvimento]]
 
     P & C & S --> MW --> R --> AM --> CT --> SV
     SV --> DM
     SV --> PR --> DB
     SV --> ST
+    SV -. após commit .-> NT --> SMTP
     CT -. erros .-> EH
     SV -. AppError .-> EH
 ```
@@ -71,7 +76,7 @@ fica na **nomenclatura e nas regras de dependência**:
   1. abrir a OS cria as etapas como escrita aninhada (composição, RN04);
   2. inativar o cliente desativa o usuário do portal (RN36);
   3. `alteracoes_previsao` é gravada pelos services de OS e de etapa (replanejamento da entrega e da etapa).
-- histórico, auditoria e storage são serviços transversais.
+- histórico, auditoria, storage, e-mail e notificações são serviços transversais.
 
 ## 3. Justificativas tecnológicas
 
@@ -90,13 +95,14 @@ fica na **nomenclatura e nas regras de dependência**:
 | **Vitest + Supertest**                      | O Vitest roda TypeScript/ESM sem configuração extra; o Supertest exercita o app sem abrir porta.                                                                                                                  |
 | **tsx + `node --watch`**                    | Execução direta de TypeScript; recarga ao salvar pelo modo nativo do Node (observa `src/` e `.env`), sem dependência extra.                                                                                       |
 | **multer** _(extra)_                        | Upload `multipart/form-data`; o Express não o trata nativamente.                                                                                                                                                  |
-| **express-rate-limit** _(extra)_            | Limite de tentativas de login falhas (RNF05).                                                                                                                                                                     |
+| **express-rate-limit** _(extra)_            | Limite de tentativas de login falhas e de pedidos de redefinição de senha (RNF05).                                                                                                                                |
+| **nodemailer** _(extra)_                    | Envio de e-mails por SMTP (redefinição de senha e avisos); no desenvolvimento, o Mailpit captura tudo localmente.                                                                                                 |
 | **@prisma/adapter-pg + pg** _(extra)_       | Exigidos pelo Prisma 7 para conectar ao PostgreSQL.                                                                                                                                                               |
 
 ## 4. Estrutura de pastas
 
 ```
-Blindada-veiculo/
+backend/                       # dentro do repositório blindtrack (ao lado de frontend/, e2e/, deploy/)
 ├── docs/
 │   ├── README.md              # índice da documentação
 │   ├── requisitos/            # visão geral, RF, RNF, regras de negócio
@@ -114,14 +120,16 @@ Blindada-veiculo/
 ├── src/
 │   ├── config/                # env (Zod), logger, prisma, swagger (OpenAPI)
 │   ├── controllers/           # <modulo>.controller.ts
-│   ├── services/              # <modulo>.service.ts, historico, auditoria, storage
+│   ├── services/              # <modulo>.service.ts, historico, auditoria, storage,
+│   │                          # email (+ email-modelos), notificacao
 │   │   └── domain/            # máquinas de estado, prazos, constantes (funções puras)
 │   ├── routes/                # <modulo>.routes.ts + index.ts (monta /api/v1)
 │   ├── middlewares/           # authenticate, authorize, validate, upload, rate-limit,
 │   │                          # request-logger, error-handler, not-found
 │   ├── validators/            # <modulo>.schema.ts (Zod) + comum.schema.ts
 │   ├── utils/                 # app-error, documento (CPF/CNPJ), veiculo-identificacao,
-│   │                          # paginacao, json, download, contexto-requisicao
+│   │                          # paginacao, json, download, contexto-requisicao,
+│   │                          # cookie-sessao, segundo-plano (tarefas após a resposta)
 │   ├── types/                 # auth.ts, express.d.ts (req.user)
 │   ├── generated/prisma/      # (fora do git) Prisma Client gerado
 │   ├── app.ts                 # cria e configura o Express (sem listen, para os testes)
@@ -133,10 +141,11 @@ Blindada-veiculo/
 │   ├── helpers/               # fábrica de dados, limpeza do banco
 │   └── setup/                 # globalSetup: migrations no banco de teste, limpeza de uploads
 ├── docker/postgres/init/      # cria o banco de testes na 1ª subida do container
+├── Dockerfile, .dockerignore  # imagens de produção (usadas por ../deploy/)
 ├── uploads/, uploads-test/    # (fora do git) arquivos enviados
 ├── .env.example, .gitignore, .nvmrc, .prettierrc.json, eslint.config.js
 ├── arquitetura.md, README.md, DOCUMENTACAO_IA.md
-├── docker-compose.yml
+├── docker-compose.yml         # PostgreSQL + Mailpit do desenvolvimento
 └── package.json, tsconfig.json, tsconfig.build.json, vitest.config.ts, prisma.config.ts
 ```
 
@@ -209,33 +218,38 @@ sequenceDiagram
 | ADR-24 | **Máscara de parâmetros de busca** (CPF, e-mail, nome, placa...) nos logs HTTP.                                                                                                                                                   | Só `redact`.                              | A busca por CPF gravava o CPF no log (achado S1).                                                                                                                                                 |
 | ADR-25 | **Revogação de sessão na troca de senha** (`senha_alterada_em` × `iat`).                                                                                                                                                          | Lista de tokens revogados.                | Aproveita a consulta da ADR-15, sem store extra (achado S2).                                                                                                                                      |
 | ADR-26 | **Sessão do front-end por cookie HttpOnly** (`bt_sessao`, SameSite=Strict, Secure em produção, `Path=/api`). Escritas autenticadas por cookie exigem `X-Requested-With: BlindTrack`. Bearer continua aceito para clientes de API. | Token em `localStorage`/`sessionStorage`. | O JavaScript da página nunca acessa o token (um XSS não o rouba). O cabeçalho próprio, mais o CORS restrito, bloqueia CSRF. Quando a requisição vem do app, o login nem devolve o token no corpo. |
+| ADR-27 | **Bloqueio por conta** (`tentativas_login_falhas`, `bloqueado_ate`) além do limite por IP; a resposta continua o 401 genérico.                                                                                                    | Só limite por IP; CAPTCHA.                | Um ataque distribuído contra uma conta passa pelo limite por IP. O 401 igual não revela que a conta existe nem que está bloqueada. O ADMIN pode desbloquear.                                      |
+| ADR-28 | **Senha provisória** (`deve_trocar_senha`): o `authenticate` recusa tudo com `403 SENHA_TROCA_OBRIGATORIA`, exceto `/auth/me` e `/auth/senha`.                                                                                    | Só avisar no front.                       | A regra vale para qualquer cliente da API, não só para o front; o ADMIN nunca conhece a senha definitiva de ninguém.                                                                              |
+| ADR-29 | **"Esqueci a senha" com token aleatório guardado só como SHA-256**, de uso único, válido por 30 min, enviado no fragmento `#` do link; resposta 202 idêntica exista ou não o e-mail.                                              | JWT de redefinição; token em texto claro. | Um vazamento do banco não entrega links válidos; o fragmento não vai para logs nem para o Referer; a resposta não permite enumerar e-mails.                                                       |
+| ADR-30 | **E-mails depois do commit, em segundo plano** (`executarEmSegundoPlano`), com falhas só registradas em log; os testes aguardam as tarefas (`aguardarTarefasEmSegundoPlano`).                                                     | Enviar dentro da transação; fila externa. | A transação não fica presa ao SMTP e um e-mail nunca sai para algo que sofreu rollback. Uma fila (Redis/BullMQ) seria excesso para o volume esperado; perder um aviso não compromete dados.       |
+| ADR-31 | **Avisos ao cliente derivados da transição de status da OS** (`avisoParaCliente(anterior, novo)`), com textos próprios.                                                                                                           | Aviso a cada mudança de etapa.            | Poucos e-mails, só nos marcos que importam ao cliente; nenhum texto interno (justificativas, nomes da equipe) é reaproveitado, como na linha do tempo do portal (ADR-19).                         |
 
 ## 7. Matriz de permissões
 
-Verificada automaticamente para as 45 operações e os 5 perfis em
+Verificada automaticamente para as 48 operações e os 5 perfis em
 [`tests/integration/openapi.test.ts`](tests/integration/openapi.test.ts).
 
-| Recurso / ação                                          | ADMIN | GESTOR |       TECNICO       |     ATENDIMENTO     |       CLIENTE       |
-| ------------------------------------------------------- | :---: | :----: | :-----------------: | :-----------------: | :-----------------: |
-| Usuários: criar, consultar, editar, desativar           |  ✅   |   —    |          —          |          —          |          —          |
-| Usuários: lista mínima de responsáveis                  |  ✅   |   ✅   |          —          |          —          |          —          |
-| Dashboard: indicadores                                  |  ✅   |   ✅   |         ✅          |         ✅          |          —          |
-| Clientes: criar / editar                                |  ✅   |   ✅   |          —          |         ✅          |          —          |
-| Clientes: corrigir CPF/CNPJ, inativar                   |  ✅   |   ✅   |          —          |          —          |          —          |
-| Clientes / veículos: consultar                          |  ✅   |   ✅   |          👁          |         ✅          |          —          |
-| Veículos: criar / editar                                |  ✅   |   ✅   |          —          |         ✅          |          —          |
-| OS: abrir / editar observações                          |  ✅   |   ✅   |          —          |         ✅          |          —          |
-| OS: suspender, retomar, cancelar, replanejar            |  ✅   |   ✅   |          —          |          —          |          —          |
-| OS, etapas, histórico, linha do tempo: consultar        |  ✅   |   ✅   |         ✅          |         ✅          |          —          |
-| Etapa: alterar status                                   |  ✅   |   ✅   | ✅ (só as próprias) |          —          |          —          |
-| Etapa: dispensar / reabrir                              |  ✅   |   ✅   |          —          |          —          |          —          |
-| Etapa: responsável / prazo                              |  ✅   |   ✅   |          —          |          —          |          —          |
-| Modelo de etapas                                        |  ✅   |   ✅   |          —          |          —          |          —          |
-| Ocorrência: abrir                                       |  ✅   |   ✅   |         ✅          |         ✅          |          —          |
-| Ocorrência: alterar, resolver, cancelar                 |  ✅   |   ✅   | ✅ (se responsável) | ✅ (se responsável) |          —          |
-| Documento: enviar, listar, baixar                       |  ✅   |   ✅   |         ✅          |         ✅          |          —          |
-| Documento: aprovar / rejeitar                           |  ✅   |   ✅   |          —          |          —          |          —          |
-| Portal: minhas OS, acompanhar, baixar documento visível |   —   |   —    |          —          |          —          | ✅ (só as próprias) |
+| Recurso / ação                                             | ADMIN | GESTOR |       TECNICO       |     ATENDIMENTO     |       CLIENTE       |
+| ---------------------------------------------------------- | :---: | :----: | :-----------------: | :-----------------: | :-----------------: |
+| Usuários: criar, consultar, editar, desativar, desbloquear |  ✅   |   —    |          —          |          —          |          —          |
+| Usuários: lista mínima de responsáveis                     |  ✅   |   ✅   |          —          |          —          |          —          |
+| Dashboard: indicadores                                     |  ✅   |   ✅   |         ✅          |         ✅          |          —          |
+| Clientes: criar / editar                                   |  ✅   |   ✅   |          —          |         ✅          |          —          |
+| Clientes: corrigir CPF/CNPJ, inativar                      |  ✅   |   ✅   |          —          |          —          |          —          |
+| Clientes / veículos: consultar                             |  ✅   |   ✅   |          👁          |         ✅          |          —          |
+| Veículos: criar / editar                                   |  ✅   |   ✅   |          —          |         ✅          |          —          |
+| OS: abrir / editar observações                             |  ✅   |   ✅   |          —          |         ✅          |          —          |
+| OS: suspender, retomar, cancelar, replanejar               |  ✅   |   ✅   |          —          |          —          |          —          |
+| OS, etapas, histórico, linha do tempo: consultar           |  ✅   |   ✅   |         ✅          |         ✅          |          —          |
+| Etapa: alterar status                                      |  ✅   |   ✅   | ✅ (só as próprias) |          —          |          —          |
+| Etapa: dispensar / reabrir                                 |  ✅   |   ✅   |          —          |          —          |          —          |
+| Etapa: responsável / prazo                                 |  ✅   |   ✅   |          —          |          —          |          —          |
+| Modelo de etapas                                           |  ✅   |   ✅   |          —          |          —          |          —          |
+| Ocorrência: abrir                                          |  ✅   |   ✅   |         ✅          |         ✅          |          —          |
+| Ocorrência: alterar, resolver, cancelar                    |  ✅   |   ✅   | ✅ (se responsável) | ✅ (se responsável) |          —          |
+| Documento: enviar, listar, baixar                          |  ✅   |   ✅   |         ✅          |         ✅          |          —          |
+| Documento: aprovar / rejeitar                              |  ✅   |   ✅   |          —          |          —          |          —          |
+| Portal: minhas OS, acompanhar, baixar documento visível    |   —   |   —    |          —          |          —          | ✅ (só as próprias) |
 
 👁 = somente leitura, com dados reduzidos (ADR-16).
 
@@ -245,13 +259,16 @@ Verificada automaticamente para as 45 operações e os 5 perfis em
 | ---------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET              | `/health`                              | Público; checa API e banco                                                                                                                            |
 | GET              | `/docs`                                | Swagger UI                                                                                                                                            |
-| POST             | `/auth/login`                          | Público; limite de tentativas falhas por IP                                                                                                           |
+| POST             | `/auth/login`                          | Público; limite de tentativas falhas por IP e bloqueio da conta (ADR-27)                                                                              |
+| POST             | `/auth/senha/esqueci`                  | _(extra, E1)_ público; 202 sempre igual; envia o link por e-mail (ADR-29)                                                                             |
+| POST             | `/auth/senha/redefinir`                | _(extra, E1)_ público; token do link + nova senha; encerra todas as sessões                                                                           |
 | GET              | `/auth/me`                             |                                                                                                                                                       |
 | PATCH            | `/auth/senha`                          | _(extra, RF05)_ troca da própria senha; revoga sessões anteriores e apaga o cookie                                                                    |
 | POST             | `/auth/logout`                         | _(extra, P8)_ apaga o cookie de sessão; idempotente                                                                                                   |
 | POST/GET         | `/usuarios`                            | `?perfil&ativo&busca&page&pageSize`                                                                                                                   |
 | GET              | `/usuarios/responsaveis`               | _(extra, P7)_ TECNICO/GESTOR ativos (id, nome, perfil); ADMIN e GESTOR                                                                                |
-| GET/PATCH        | `/usuarios/:id`                        | Desativar = `PATCH {ativo:false}`                                                                                                                     |
+| GET/PATCH        | `/usuarios/:id`                        | Desativar = `PATCH {ativo:false}`; senha definida aqui fica provisória (ADR-28)                                                                       |
+| POST             | `/usuarios/:id/desbloquear`            | _(extra, A)_ zera o bloqueio da conta                                                                                                                 |
 | POST/GET         | `/clientes`                            | `?nome&documento&email&tipoPessoa&incluirInativos&page&pageSize`                                                                                      |
 | GET/PATCH/DELETE | `/clientes/:id`                        | `DELETE` = inativação lógica                                                                                                                          |
 | POST/GET         | `/veiculos`                            | `?placa&chassi&clienteId&busca`                                                                                                                       |
@@ -278,13 +295,13 @@ Verificada automaticamente para as 45 operações e os 5 perfis em
 | GET              | `/cliente/documentos/:id/arquivo`      | _(extra)_ portal: documento visível da própria OS                                                                                                     |
 
 Os endpoints _(extra)_ não constam no enunciado, mas são necessários para cumprir RF05,
-RF23, RN13, RN17 e RN26.
+RF23, RF43, RF45, RF47, RN13, RN17 e RN26.
 
 ## 9. Entidades
 
 Entidades do enunciado: `Cliente`, `Veiculo`, `Usuario`, `OrdemServico`, `EtapaProcesso`,
 `HistoricoStatus`, `Ocorrencia`, `Documento`, `Auditoria`. Adicionadas: `ModeloEtapa`
-(ADR-01) e `AlteracaoPrevisao` (ADR-02).
+(ADR-01), `AlteracaoPrevisao` (ADR-02) e `TokenRedefinicaoSenha` (ADR-29).
 
 ```mermaid
 erDiagram
@@ -300,6 +317,7 @@ erDiagram
     ORDEM_SERVICO ||--o{ DOCUMENTO : anexa
     ORDEM_SERVICO ||--o{ ALTERACAO_PREVISAO : replaneja
     USUARIO |o--o{ AUDITORIA : executa
+    USUARIO ||--o{ TOKEN_REDEFINICAO_SENHA : "pede redefinição"
 ```
 
 Campos, índices, CHECKs e triggers: [modelo-de-dados.md](docs/modelagem/modelo-de-dados.md).
@@ -307,12 +325,13 @@ Classes de domínio: [diagrama-de-classes.md](docs/diagramas/diagrama-de-classes
 
 ## 10. Requisitos não implementados
 
-| Requisito                                               | Prioridade     | Situação                                                                                                             |
-| ------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------- |
-| RF28 — Consultar a trilha de auditoria por entidade     | Desejável      | A auditoria é **gravada** em todas as escritas, mas não há endpoint de consulta. Hoje, só via banco (Prisma Studio). |
-| ~~RF43 — Painel resumido~~                              | Desejável      | **Implementado na Fase 4c** (`GET /dashboard/indicadores`).                                                          |
-| Frontend (painel e portal)                              | Fora do escopo | O projeto entrega a API. O Swagger UI serve como cliente.                                                            |
-| RNF14 — Meta de desempenho (p95 < 500 ms com 10 mil OS) | Obrigatório    | Índices criados para os filtros, mas **sem teste de carga** que comprove a meta.                                     |
+| Requisito                                               | Prioridade  | Situação                                                                                                             |
+| ------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| RF28 — Consultar a trilha de auditoria por entidade     | Desejável   | A auditoria é **gravada** em todas as escritas, mas não há endpoint de consulta. Hoje, só via banco (Prisma Studio). |
+| ~~RF43 — Painel resumido~~                              | Desejável   | **Implementado na Fase 4c** (`GET /dashboard/indicadores`).                                                          |
+| ~~Frontend (painel e portal)~~                          | —           | **Implementado** na pasta `frontend/` (fases do front e etapas D1–D5).                                               |
+| Notificações por WhatsApp/SMS                           | Evolução    | Só e-mail (RF48/RF49). Os avisos já passam por `notificacao.service`, ponto único para um novo canal.                |
+| RNF14 — Meta de desempenho (p95 < 500 ms com 10 mil OS) | Obrigatório | Índices criados para os filtros, mas **sem teste de carga** que comprove a meta.                                     |
 
 Todos os requisitos obrigatórios (M) de funcionalidade estão implementados e cobertos por
 testes. Veja a rastreabilidade em [plano-de-testes.md](docs/qualidade/plano-de-testes.md).

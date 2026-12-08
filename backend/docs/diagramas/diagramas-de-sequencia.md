@@ -25,11 +25,12 @@ sequenceDiagram
     V->>AS: email normalizado (trim, minúsculas)
     AS->>DB: busca usuário por e-mail
     AS->>AS: bcrypt.compare (com hash fictício se o e-mail não existe → tempo constante)
-    alt inválido, inexistente ou inativo
+    alt inválido, inexistente, inativo ou conta bloqueada (bloqueado_ate no futuro)
+        AS->>DB: senha errada: tentativas_login_falhas + 1 (no limite: bloqueado_ate + auditoria)
         AS-->>U: 401 "E-mail ou senha inválidos" (mensagem única)
     else válido
-        AS->>DB: UPDATE ultimo_login_em
-        AS-->>U: 200 {token JWT HS256 (8 h), usuario}
+        AS->>DB: UPDATE ultimo_login_em; zera tentativas_login_falhas
+        AS-->>U: 200 {token JWT HS256 (8 h), usuario {deveTrocarSenha}}
     end
 
     U->>MW: GET /ordens-servico (Authorization: Bearer)
@@ -37,6 +38,8 @@ sequenceDiagram
     MW->>DB: recarrega usuário (ativo? perfil atual? senha_alterada_em)
     alt inativo ou token anterior à troca de senha
         MW-->>U: 401
+    else senha provisória (deve_trocar_senha) e rota diferente de /auth/me e /auth/senha
+        MW-->>U: 403 SENHA_TROCA_OBRIGATORIA
     else ok
         MW->>MW: req.user = usuário → segue para authorize(perfis)
     end
@@ -122,9 +125,10 @@ sequenceDiagram
             S->>O: sincronizarStatusOrdem()
             O->>DB: UPDATE OS SET ENTREGUE, data_entrega
             O->>DB: INSERT historico_status (→ ENTREGUE)
-            S-->>T: 200 {etapa, statusOrdem: ENTREGUE}
         end
     end
+    S-->>T: 200 {etapa, statusOrdem: ENTREGUE}
+    note over S: após o commit, em segundo plano (ADR-30):<br/>status da OS mudou → notificacao.service envia ao cliente<br/>"Seu veículo foi entregue" (sem dados internos)
 ```
 
 ## 4. Enviar documento (UC11)
@@ -185,5 +189,36 @@ sequenceDiagram
         P->>P: monta resposta por LISTA BRANCA de campos (RN31)
         P->>P: linha do tempo com mensagens padronizadas (nunca a descrição interna)
         P-->>CL: 200 {status, previsão, etapas, ocorrências, documentos, linhaDoTempo}
+    end
+```
+
+## 6. Recuperar a senha (UC19)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuário
+    participant F as Front-end
+    participant A as auth.service
+    participant DB as PostgreSQL
+    participant E as email.service (segundo plano)
+
+    U->>F: "Esqueci a senha" + e-mail
+    F->>A: POST /auth/senha/esqueci {email}
+    A-->>F: 202 (sempre a mesma resposta, sem esperar o envio)
+    alt conta ativa e abaixo de 3 pedidos na última hora
+        A->>DB: invalida tokens anteriores; INSERT token (só o SHA-256, expira em 30 min)
+        A->>E: link APP_URL/redefinir-senha#token=…
+        E-->>U: e-mail com o link
+    end
+    U->>F: abre o link e digita a nova senha
+    F->>A: POST /auth/senha/redefinir {token, novaSenha}
+    A->>DB: marca o token como usado (atômico: só uma requisição vence)
+    alt token inválido, expirado ou já usado
+        A-->>F: 422 LINK_REDEFINICAO_INVALIDO
+    else ok
+        A->>DB: nova senha; senha_alterada_em = agora (derruba sessões); remove bloqueio e senha provisória
+        A->>E: aviso "sua senha foi alterada"
+        A-->>F: 200
     end
 ```
